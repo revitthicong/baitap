@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bài tập lớp 2</title>
+<title>Góc bài tập</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bài tập lớp 2">
+<meta name="apple-mobile-web-app-title" content="Góc bài tập">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffd23f">
 <link rel="manifest" href="manifest.json">
@@ -53,6 +53,7 @@ textarea{min-height:90px}
 .opts button.right{border-color:var(--ok);background:var(--okbg)}
 .opts button.wrong{border-color:var(--red);background:var(--nobg)}
 .q input{margin-top:10px;font-size:20px}
+.ill{margin:12px 0 4px;text-align:center}.ill svg{width:100%;height:auto;max-height:260px}
 .fb{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap;font-size:16px}
 .ok{color:var(--ok)}.no{color:var(--red)}
 .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -78,7 +79,7 @@ textarea{min-height:90px}
 <header>
   <div class="top">
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="44" height="54" rx="6" fill="#fff" stroke="#1a2350" stroke-width="3"/><path d="M16 18h28M16 28h28M16 38h20" stroke="#8fa6ff" stroke-width="3"/><path d="M40 52l14-30 6 3-14 30-7 3z" fill="#ff5a5f" stroke="#1a2350" stroke-width="3" stroke-linejoin="round"/></svg>
-    <div><h1>Bài tập lớp 2</h1><p>Sách Kết nối tri thức với cuộc sống</p></div>
+    <div><h1>Góc bài tập</h1><p>Lớp 2 – 5 · Sách Kết nối tri thức với cuộc sống</p></div>
   </div>
   <nav>
     <button id="t-lam" aria-selected="true">Làm bài</button>
@@ -88,6 +89,8 @@ textarea{min-height:90px}
 <main>
 <section id="p-lam">
   <div class="card" id="form">
+    <label>Lớp</label>
+    <div class="chips" id="lop"></div>
     <label>Môn học</label>
     <div class="chips" id="mon"></div>
     <label>Bộ sách</label>
@@ -119,42 +122,54 @@ textarea{min-height:90px}
 </section>
 </main>
 
+<script src="illus.js"></script>
 <script src="qbank.js"></script>
+<script src="grade3.js"></script>
+<script src="subj3.js"></script>
+<script src="grade4.js"></script>
+<script src="subj4.js"></script>
+<script src="grade5.js"></script>
+<script src="subj5.js"></script>
+<script>[3,4,5].forEach(function(g){if(QB["L"+g])QB.addGrade(g,QB["L"+g])});</script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var SUBJ=QB.SUBJ,MONS=Object.keys(SUBJ),KEY='bt2_items',SKEY='bt2_state',RKEY='bt2_recent';
+var GRADES=Object.keys(QB.GR).map(Number),KEY='bt2_items',SKEY='bt2_state',RKEY='bt2_recent';
 function getRecent(){try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}}
 function addRecent(qs){var r=getRecent().concat(qs.map(QB.qkey));r=r.slice(-800);try{localStorage.setItem(RKEY,JSON.stringify(r))}catch(e){}}
-var S={tab:'lam',mon:'Toán',ti:-1,quiz:null,ans:{},graded:null,id:null};
+var S={tab:'lam',grade:2,mon:'Toán',ti:-1,quiz:null,ans:{},graded:null,id:null};
+function SUBJ(){return QB.GR[S.grade]}
+function MONS(){return Object.keys(SUBJ())}
+var ALLMONS=[];GRADES.forEach(function(g){Object.keys(QB.GR[g]).forEach(function(m){if(ALLMONS.indexOf(m)<0)ALLMONS.push(m)})});
 var items=[],filt='Tất cả';
 
 function load(){try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(items.slice(0,500)))}catch(e){}}
-function saveState(){try{localStorage.setItem(SKEY,JSON.stringify({mon:S.mon,ti:S.ti,quiz:S.quiz,ans:S.ans,graded:S.graded,id:S.id,tab:S.tab,n:$('socau').value,lv:$('muc').value}))}catch(e){}}
+function saveState(){try{localStorage.setItem(SKEY,JSON.stringify({grade:S.grade,mon:S.mon,ti:S.ti,quiz:S.quiz,ans:S.ans,graded:S.graded,id:S.id,tab:S.tab,n:$('socau').value,lv:$('muc').value}))}catch(e){}}
 
 function chips(el,list,cur,on){
   el.innerHTML=list.map(function(m){return '<button aria-pressed="'+(m===cur)+'" data-v="'+esc(m)+'">'+esc(m)+'</button>'}).join('');
   el.onclick=function(e){var b=e.target.closest('button');if(!b)return;Array.prototype.forEach.call(el.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});on(b.dataset.v)};
 }
 function fillTopics(){
-  var T=SUBJ[S.mon].topics;
+  var T=SUBJ()[S.mon].topics;
   $('chude').innerHTML='<option value="-1">Tổng hợp cả môn</option>'+T.map(function(t,i){return '<option value="'+i+'">'+esc(t)+'</option>'}).join('');
   $('chude').value=String(S.ti);
   $('sach').textContent=S.mon==='Tiếng Anh'?'Tiếng Anh 2 – Global Success':'Kết nối tri thức với cuộc sống';
-  $('mucwrap').style.visibility=S.mon==='Toán'?'visible':'hidden';
+  $('mucwrap').style.visibility=SUBJ()[S.mon].lv?'visible':'hidden';
 }
 function setMon(v){S.mon=v;S.ti=-1;fillTopics();saveState()}
+function setGrade(v){S.grade=+v;if(!SUBJ()[S.mon])S.mon=MONS()[0];S.ti=-1;chips($('mon'),MONS(),S.mon,setMon);fillTopics();saveState()}
 $('chude').onchange=function(){S.ti=+this.value;saveState()};
 
 function tab(t){S.tab=t;['lam','lich'].forEach(function(k){$('t-'+k).setAttribute('aria-selected',k===t);$('p-'+k).hidden=k!==t});if(t==='lich')renderHist();window.scrollTo(0,0);saveState()}
 $('t-lam').onclick=function(){tab('lam')};$('t-lich').onclick=function(){tab('lich')};
 
 function newQuiz(){
-  var n=+$('socau').value,lv=+$('muc').value,rec={};getRecent().forEach(function(k){rec[k]=1});var qs=QB.makeQuiz(S.mon,S.ti,n,lv,rec);
-  var tn=S.ti<0?'Tổng hợp':SUBJ[S.mon].topics[S.ti].replace(/^Chủ đề \d+: /,'');
-  S.quiz={title:S.mon+' – '+tn,mon:S.mon,ti:S.ti,lv:lv,questions:qs,few:qs.length<n};
+  var n=+$('socau').value,lv=+$('muc').value,rec={};getRecent().forEach(function(k){rec[k]=1});var qs=QB.makeQuiz(S.grade,S.mon,S.ti,n,lv,rec);
+  var tn=S.ti<0?'Tổng hợp':SUBJ()[S.mon].topics[S.ti].replace(/^Chủ đề \d+: /,'');
+  S.quiz={title:'Lớp '+S.grade+' · '+S.mon+' – '+tn,grade:S.grade,mon:S.mon,ti:S.ti,lv:lv,questions:qs,few:qs.length<n};
   S.ans={};S.graded=null;S.id=null;renderQuiz();saveState();
   setTimeout(function(){$('quiz').scrollIntoView({behavior:'smooth'})},50);
 }
@@ -174,8 +189,8 @@ function renderQuiz(){
       body='<input type="text" data-q="'+i+'" inputmode="'+(/^\d+$/.test(q.answer)?'numeric':'text')+'" placeholder="Đáp án của con" value="'+esc(a||'')+'"'+(g?' readonly':'')+' autocomplete="off" autocapitalize="off" spellcheck="false">';
     }
     var fb='';
-    if(g){var ans=q.type==='mc'?q.options[q.answer]:q.answer;fb='<div class="fb"><b class="'+(r?'ok':'no')+'">'+(r?'Đúng rồi!':'Chưa đúng.')+'</b> Đáp án: <b>'+esc(ans)+'</b>\n'+esc(q.explain)+'</div>'}
-    return '<div class="q"><h3>Câu '+(i+1)+'</h3><div class="txt">'+esc(q.q)+'</div>'+body+fb+'</div>';
+    if(g){var ans=q.type==='mc'?q.options[q.answer]:(/^\d{5,}$/.test(q.answer)?q.answer.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):q.answer);fb='<div class="fb"><b class="'+(r?'ok':'no')+'">'+(r?'Đúng rồi!':'Chưa đúng.')+'</b> Đáp án: <b>'+esc(ans)+'</b>\n'+esc(q.explain)+'</div>'}
+    return '<div class="q"><h3>Câu '+(i+1)+'</h3><div class="txt">'+esc(q.q)+'</div>'+(q.svg?'<div class="ill">'+q.svg+'</div>':'')+body+fb+'</div>';
   }).join('');
   h+='<div class="acts">'+(g?'<button class="pri" id="lamlai">Làm lại đề này</button><button class="go" style="margin:0" id="moi">Đề mới cùng chủ đề</button>':'<button class="go" id="nop">Nộp bài</button>')+'</div><p class="note" id="st"></p>';
   $('quiz').innerHTML=h;
@@ -185,7 +200,7 @@ $('quiz').addEventListener('click',function(e){
   if(b.dataset.o!==undefined){S.ans[b.dataset.q]=+b.dataset.o;Array.prototype.forEach.call(b.parentNode.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});saveState();return}
   if(b.id==='nop')return grade();
   if(b.id==='lamlai'){S.ans={};S.graded=null;S.id=null;renderQuiz();saveState();$('quiz').scrollIntoView();return}
-  if(b.id==='moi'){var lv=S.quiz.lv;S.ti=S.quiz.ti;S.mon=S.quiz.mon;$('muc').value=String(lv);newQuiz()}
+  if(b.id==='moi'){var lv=S.quiz.lv;S.grade=S.quiz.grade||2;S.ti=S.quiz.ti;S.mon=S.quiz.mon;$('muc').value=String(lv);chips($('lop'),GRADES.map(function(x){return 'Lớp '+x}),'Lớp '+S.grade,function(v){setGrade(v.replace('Lớp ',''))});chips($('mon'),MONS(),S.mon,setMon);fillTopics();newQuiz()}
 });
 $('quiz').addEventListener('input',function(e){var q=e.target.dataset.q;if(q!==undefined){S.ans[q]=e.target.value;saveState()}});
 
@@ -196,7 +211,7 @@ function grade(){
   var res=Q.questions.map(function(q,i){return QB.check(q,S.ans[i])});
   var score=res.filter(Boolean).length;
   S.graded={res:res,score:score,total:Q.questions.length};
-  var it={id:'i'+Date.now().toString(36),createdAt:Date.now(),mon:Q.mon,title:Q.title,score:score,total:Q.questions.length,quiz:Q,ans:S.ans,res:res};
+  var it={id:'i'+Date.now().toString(36),createdAt:Date.now(),grade:Q.grade||2,mon:Q.mon,title:Q.title,score:score,total:Q.questions.length,quiz:Q,ans:S.ans,res:res};
   addRecent(Q.questions);S.id=it.id;items.unshift(it);persist();updCnt();renderQuiz();saveState();
   var sc=document.querySelector('.score');if(sc)sc.scrollIntoView({behavior:'smooth'});
 }
@@ -208,7 +223,7 @@ function renderHist(){
   var today=new Date().toDateString(),td=items.filter(function(x){return new Date(x.createdAt).toDateString()===today}).length;
   $('stats').innerHTML=[['Bài đã làm',items.length],['Hôm nay',td],['Tỉ lệ đúng',tot?Math.round(pts/tot*100)+'%':'–']].map(function(s){return '<div class="stat"><strong>'+s[1]+'</strong>'+s[0]+'</div>'}).join('');
   $('mons').innerHTML=Object.keys(by).length?'<div class="card"><h3 style="margin-bottom:8px">Tỉ lệ đúng theo môn</h3>'+Object.keys(by).map(function(m){var p=Math.round(by[m][0]/by[m][1]*100);return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(m)+'</span><b>'+p+'%</b></div><div class="bar"><i style="width:'+p+'%"></i></div></div>'}).join('')+'</div>':'';
-  chips($('loc'),['Tất cả'].concat(MONS.filter(function(m){return by[m]})),filt,function(v){filt=v;renderHist()});
+  chips($('loc'),['Tất cả'].concat(ALLMONS.filter(function(m){return by[m]})),filt,function(v){filt=v;renderHist()});
   var list=items.filter(function(x){return filt==='Tất cả'||x.mon===filt});
   $('ds').innerHTML=list.length?list.map(function(x){var d=new Date(x.createdAt);return '<div class="it"><span class="badge">'+x.score+'/'+x.total+'</span><div class="b"><div class="t">'+esc(x.title)+'</div><div class="m">'+d.getDate()+'/'+(d.getMonth()+1)+' lúc '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+'</div></div><button class="pri" data-open="'+esc(x.id)+'">Xem</button><button class="ghost" data-del="'+esc(x.id)+'">Xoá</button></div>'}).join(''):'<p class="note">Chưa có bài nào. Vào "Làm bài" để bắt đầu nhé!</p>';
 }
@@ -236,9 +251,11 @@ $('rs').onclick=function(){
 /* khởi động */
 load();updCnt();
 var st={};try{st=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}
-if(st.mon&&SUBJ[st.mon]){S.mon=st.mon;S.ti=st.ti==null?-1:st.ti}
+if(st.grade&&QB.GR[st.grade])S.grade=st.grade;
+if(st.mon&&SUBJ()[st.mon]){S.mon=st.mon;S.ti=st.ti==null?-1:st.ti}
 if(st.n)$('socau').value=st.n;if(st.lv)$('muc').value=st.lv;
-chips($('mon'),MONS,S.mon,setMon);fillTopics();
+chips($('lop'),GRADES.map(function(x){return 'Lớp '+x}),'Lớp '+S.grade,function(v){setGrade(v.replace('Lớp ',''))});
+chips($('mon'),MONS(),S.mon,setMon);fillTopics();
 if(st.quiz){S.quiz=st.quiz;S.ans=st.ans||{};S.graded=st.graded||null;S.id=st.id||null;renderQuiz()}
 if(st.tab)tab(st.tab);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});

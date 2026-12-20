@@ -1,6 +1,6 @@
 {
-  "name": "Bài tập lớp 2",
-  "short_name": "Bài tập lớp 2",
+  "name": "Góc bài tập",
+  "short_name": "Góc bài tập",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

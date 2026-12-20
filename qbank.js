@@ -557,8 +557,51 @@ add(DD[1], bk([['Em lỡ va vào bạn làm bạn ngã. Em nên…', 'Đỡ bạ
 add(DD[2], bk([['Mượn sách thư viện, em cần…', 'Giữ sách cẩn thận, trả đúng hẹn', ['Gập đôi trang sách', 'Vẽ lên sách', 'Giữ luôn không trả'], 'Đồ dùng chung cũng phải giữ gìn.'], ['Bút chì bị gãy ngòi, em nên…', 'Gọt lại để dùng tiếp', ['Vứt đi mua cái mới', 'Bẻ đôi', 'Ném vào bạn'], 'Tiết kiệm, giữ gìn đồ dùng.']]));
 add(DD[4], bk([['Khi sợ hãi vì trời tối, em có thể…', 'Nói với bố mẹ để được ở bên cạnh', ['Khóc mãi không nói', 'Chạy ra đường', 'Trốn vào tủ'], 'Nói ra cảm xúc để được giúp đỡ.'], ['Được bạn tặng quà, em nên nói gì?', 'Cảm ơn bạn', ['Không nói gì', 'Chê quà xấu', 'Đòi quà khác'], 'Nói lời cảm ơn khi nhận quà.']]));
 
+/* ---------- hình minh hoạ lớp 2 ---------- */
+var IL = root.ILL;
+function wsv(q, svg) { q.svg = svg; return q; }
+function fm(h, m) { return m ? h + ' giờ ' + m + ' phút' : h + ' giờ'; }
+function clockQ() {
+  var h = R(1, 12), m = P([0, 0, 30, 15, 45]), ans = fm(h, m);
+  var oth = [fm(h % 12 + 1, m), fm(h, (m + 30) % 60), fm(m / 5 || 12, (h * 5) % 60), fm(h, m === 15 ? 45 : 15)];
+  return wsv(mc('Đồng hồ trong hình chỉ mấy giờ?', ans, oth, 'Kim ngắn (màu xanh đậm) chỉ giờ, kim dài (màu đỏ) chỉ phút. Kim dài chỉ số 12: giờ đúng; số 3: 15 phút; số 6: 30 phút; số 9: 45 phút.\nĐồng hồ chỉ ' + ans + '.'), IL.clock(h, m));
+}
+TOAN[5].g = TOAN[5].g.concat([clockQ, clockQ, clockQ, clockQ]);
+TOAN[0].g = TOAN[0].g.concat([
+  function () { var st = R(10, 90), lab = [], k = R(1, 4); for (var i = 0; i < 6; i++) lab.push(st + i <= 100 ? String(st + i) : null); if (st + 5 > 100) st = 90; lab = []; for (i = 0; i < 6; i++) lab.push(String(st + i)); var ans = st + k; lab[k] = null; return wsv(fill('Số thích hợp thay cho dấu "?" trên tia số là số nào?', ans, 'Trên tia số, các số tăng dần thêm 1: ' + (ans - 1) + ', ' + ans + ', ' + (ans + 1) + '.'), IL.numberLine(lab)); },
+  function () { var lab = [], k = R(1, 6); for (var i = 0; i <= 8; i++) lab.push(String(i * 10 + 10)); var ans = k * 10 + 10; lab[k] = null; return wsv(fill('Số tròn chục thích hợp thay cho dấu "?" là số nào?', ans, 'Các số tròn chục tăng thêm 10: ' + (ans - 10) + ', ' + ans + ', ' + (ans + 10) + '.'), IL.numberLine(lab)); }
+]);
+TOAN[4].g = TOAN[4].g.concat([
+  function () { var k = R(2, 4), L = []; for (var i = 0; i < k; i++) L.push(R(2, 9)); var s = L.reduce(function (a, b) { return a + b; }, 0); return wsv(fill('Tính độ dài đường gấp khúc ' + 'ABCDE'.slice(0, k + 1) + ' trong hình (đơn vị cm).', s, 'Cộng độ dài các đoạn thẳng: ' + L.join(' + ') + ' = ' + s + ' (cm).'), IL.polyline(L, 'cm')); },
+  function () { var K = [['tamgiac', 'Hình tam giác'], ['tugiac', 'Hình tứ giác'], ['tron', 'Hình tròn'], ['chunhat', 'Hình chữ nhật'], ['vuong', 'Hình vuông']], k = P(K); return wsv(mc('Hình bên là hình gì?', k[1], K.map(function (x) { return x[1]; }).filter(function (x) { return !(k[0] === 'tugiac' && (x === 'Hình chữ nhật' || x === 'Hình vuông')); }), 'Đếm số cạnh: tam giác có 3 cạnh, tứ giác có 4 cạnh. Hình chữ nhật và hình vuông cũng là tứ giác đặc biệt.'), IL.shape(k[0])); },
+  function () { var k = P(['tamgiac', 'tugiac', 'chunhat']), n = k === 'tamgiac' ? 3 : 4; return wsv(fill('Hình bên có mấy cạnh?', n, 'Đếm các cạnh của hình: có ' + n + ' cạnh.'), IL.shape(k)); }
+]);
+(function () {
+  var bank = TOAN[8].bank; delete TOAN[8].bank;
+  var SK = [['cau', 'Khối cầu'], ['tru', 'Khối trụ'], ['hop', 'Khối hộp chữ nhật'], ['lapphuong', 'Khối lập phương']];
+  function solidQ() { var k = P(SK); return wsv(mc('Hình bên là khối gì?', k[1], SK.map(function (x) { return x[1]; }), 'Khối cầu tròn đều; khối trụ có hai mặt tròn hai đầu; khối hộp chữ nhật và khối lập phương có các mặt phẳng (khối lập phương có các mặt là hình vuông bằng nhau).'), IL.solid(k[0])); }
+  TOAN[8].g = [function () { var b = P(bank); return mc(b.q, b.a, b.o, b.e); }, function () { var b = P(bank); return mc(b.q, b.a, b.o, b.e); }, solidQ, solidQ];
+  TOAN[8].w = [];
+})();
+TOAN[2].g = TOAN[2].g.concat([
+  function () { var w = [R(1, 5), R(1, 5)], v = P(['quả bí', 'quả dưa', 'bao gạo', 'túi cam']), s = w[0] + w[1]; return wsv(fill('Cân thăng bằng. Hỏi ' + v + ' nặng bao nhiêu ki-lô-gam?', s, 'Cân thăng bằng nên ' + v + ' nặng bằng các quả cân: ' + w[0] + ' + ' + w[1] + ' = ' + s + ' (kg).'), IL.scale(v, w)); },
+  function () { var w = [R(1, 5), R(2, 5), R(1, 3)], v = P(['quả bí', 'quả dưa', 'bao gạo']), s = w[0] + w[1] + w[2]; return wsv(fill('Cân thăng bằng. Hỏi ' + v + ' nặng bao nhiêu ki-lô-gam?', s, w.join(' + ') + ' = ' + s + ' (kg).'), IL.scale(v, w)); }
+]);
+TOAN[10].g = TOAN[10].g.concat([
+  function () { var v; do { v = [P([100, 200, 500]), P([100, 200, 500])]; if (R(0, 1)) v.push(P([100, 200])); } while (v.reduce(function (a, b) { return a + b; }, 0) > 1000); var s = v.reduce(function (a, b) { return a + b; }, 0); return wsv(fill('Trong hình có tất cả bao nhiêu tiền? (đơn vị: đồng)', s, v.join(' + ') + ' = ' + s + ' (đồng).'), IL.money(v)); }
+]);
+TOAN[12].g = TOAN[12].g.concat([
+  function () { var r = [['Mèo', R(2, 7)], ['Chó', R(2, 7)], ['Thỏ', R(2, 7)]]; while (r[0][1] === r[1][1] || r[1][1] === r[2][1] || r[0][1] === r[2][1]) r[2][1] = R(2, 7), r[1][1] = R(2, 7); var best = r.slice().sort(function (a, b) { return b[1] - a[1]; })[0]; return wsv(mc('Biểu đồ tranh cho biết số bạn chọn con vật yêu thích (mỗi chấm là 1 bạn). Con vật nào được chọn nhiều nhất?', 'Con ' + best[0].toLowerCase(), ['Con mèo', 'Con chó', 'Con thỏ'], 'Hàng ' + best[0] + ' có nhiều chấm nhất (' + best[1] + ' chấm).'), IL.picChart(r)); },
+  function () { var r = [['Cam', R(2, 8)], ['Táo', R(2, 8)], ['Chuối', R(2, 8)]], i = R(0, 2); return wsv(fill('Biểu đồ tranh cho biết số quả mỗi loại (mỗi chấm là 1 quả). Có bao nhiêu quả ' + r[i][0].toLowerCase() + '?', r[i][1], 'Đếm số chấm ở hàng ' + r[i][0] + ': ' + r[i][1] + '.'), IL.picChart(r, '#ffa53a')); },
+  function () { var only = R(0, 2), items = only === 0 ? [['#ff5a5f', 6]] : only === 1 ? [['#ff5a5f', 4], ['#1d3fbb', 3]] : [['#1d3fbb', 5]]; var q = only === 1 ? ['có thể', 'Trong hộp có cả bi đỏ và bi xanh nên có thể lấy được bi đỏ.'] : only === 0 ? ['chắc chắn', 'Trong hộp chỉ có bi đỏ nên chắc chắn lấy được bi đỏ.'] : ['không thể', 'Trong hộp không có bi đỏ nên không thể lấy được bi đỏ.']; return wsv(mc('Nhìn hình, lấy 1 viên bi trong hộp. Em … lấy được viên bi đỏ.', q[0], ['chắc chắn', 'có thể', 'không thể'], q[1]), IL.bag(items)); }
+]);
+TOAN[7].g = TOAN[7].g.concat([
+  function () { var k = P([2, 5]), g = R(2, 5); return wsv(mc('Hình vẽ có ' + g + ' nhóm, mỗi nhóm ' + k + ' chấm. Phép nhân nào phù hợp?', k + ' × ' + g, [k + ' + ' + g, k + ' × ' + (g + 1), g + ' + ' + g], k + ' được lấy ' + g + ' lần, viết là ' + k + ' × ' + g + ' = ' + k * g + '.'), IL.groups(g, k)); },
+  function () { var k = P([2, 5]), g = R(2, 5); return wsv(fill('Trong hình có tất cả bao nhiêu chấm?', k * g, k + ' × ' + g + ' = ' + k * g + ' (chấm).'), IL.groups(g, k)); }
+]);
+
 var SUBJ = {
-  'Toán': { topics: TOAN.map(function (t) { return t.n; }), q: function (ti, lv) { return toanQ(ti, lv); }, gen: true },
+  'Toán': genSubj(TOAN),
   'Tiếng Việt': { topics: TV.map(function (t) { return t.n; }), list: TV },
   'Tiếng Anh': { topics: EN.map(function (t) { return t.n; }), q: function (ti) { return enQ(ti); }, gen: true },
   'Tự nhiên và Xã hội': { topics: TNXH.map(function (t) { return t.n; }), list: TNXH },
@@ -567,14 +610,27 @@ var SUBJ = {
 
 /* ti = -1: tổng hợp cả môn */
 function qkey(q) { return q.q + '|' + (q.type === 'mc' ? q.options[q.answer] : q.answer); }
-function makeQuiz(mon, ti, n, lv, recent) {
-  var S = SUBJ[mon], out = [], seen = {}; recent = recent || {};
+function topicQ(TT, ti, lv) {
+  var t = TT[ti];
+  if (t.mix) return topicQ(TT, P(t.mix), lv);
+  if (t.words) { var ws = []; TT.forEach(function (x) { if (x.w) ws = ws.concat(x.w); }); return P(ws)(); }
+  var pool = (t.g || []).slice();
+  if (t.bank) t.bank.forEach(function (b) { pool.push(function () { return mc(b.q, b.a, b.o, b.e); }); });
+  if (t.w && t.w.length) { if (lv >= 2) pool = pool.concat(t.w); if (lv >= 3) pool = pool.concat(t.w, t.w); }
+  if (!pool.length) pool = t.w;
+  return P(pool)();
+}
+function genSubj(TT) { return { topics: TT.map(function (t) { return t.n; }), q: function (ti, lv) { return topicQ(TT, ti, lv); }, gen: true, lv: true }; }
+function bankSubj(L) { return { topics: L.map(function (t) { return t.n; }), list: L }; }
+var GR = { 2: SUBJ };
+function makeQuiz(grade, mon, ti, n, lv, recent) {
+  var S = GR[grade][mon], out = [], seen = {}; recent = recent || {};
   if (S.gen) {
     for (var tries = 0; out.length < n && tries < n * 60; tries++) {
       var t = ti < 0 ? R(0, S.topics.length - 1) : ti, q = S.q(t, lv);
-      if (seen[q.q]) continue;
-      if (recent[qkey(q)] && tries < n * 40) continue;
-      seen[q.q] = 1; out.push(q);
+      var kq = qkey(q); if (seen[kq]) continue;
+      if (recent[kq] && tries < n * 40) continue;
+      seen[kq] = 1; out.push(q);
     }
   } else {
     var items = [];
@@ -588,8 +644,18 @@ function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NF
 function check(q, a) {
   if (a === undefined || a === null || a === '') return false;
   if (q.type === 'mc') return +a === +q.answer;
-  if (/^\d+$/.test(q.answer)) { var m = String(a).replace(/[.\s]/g, '').match(/\d+/); return !!m && String(+m[0]) === q.answer; }
-  return norm(a) === norm(q.answer);
+  var ans = q.answer, k = String(a).trim();
+  if (/^\d+$/.test(ans)) { var m = k.replace(/[.\s]/g, '').match(/\d+/); return !!m && String(+m[0]) === ans; }
+  if (/^\d+,\d+$/.test(ans)) { var d = k.replace(/\s/g, '').replace(',', '.').match(/\d+(\.\d+)?/); return !!d && Math.abs(parseFloat(d[0]) - parseFloat(ans.replace(',', '.'))) < 1e-9; }
+  if (/^\d+\/\d+$/.test(ans)) { var fa = ans.split('/'), fk = k.replace(/\s/g, '').match(/^(\d+)\/(\d+)$/); if (!fk) { var w = k.replace(/\s/g, ''); return /^\d+$/.test(w) && +w * +fa[1] === +fa[0]; } return +fk[2] > 0 && +fk[1] * +fa[1] === +fk[2] * +fa[0]; }
+  return norm(a) === norm(ans);
 }
-root.QB = { qkey: qkey, count: function (mon, ti) { var S = SUBJ[mon]; if (S.gen) return Infinity; var c = 0; (ti < 0 ? S.list : [S.list[ti]]).forEach(function (t) { c += t.bank.length; }); return c; }, SUBJ: SUBJ, makeQuiz: makeQuiz, check: check, docso: docso };
+function gcd(a, b) { return b ? gcd(b, a % b) : Math.abs(a); }
+function fmt(n) { var s = String(n).split('.'); s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return s.join(','); }
+root.QB = {
+  qkey: qkey, check: check, docso: docso, GR: GR, SUBJ: SUBJ, makeQuiz: makeQuiz,
+  addGrade: function (g, subj) { GR[g] = subj; },
+  count: function (g, mon, ti) { var S = GR[g][mon]; if (S.gen) return Infinity; var c = 0; (ti < 0 ? S.list : [S.list[ti]]).forEach(function (t) { c += t.bank.length; }); return c; },
+  h: { R: R, P: P, SH: SH, uniq: uniq, mc: mc, mcn: mcn, fill: fill, bk: bk, wsv: wsv, genSubj: genSubj, bankSubj: bankSubj, gcd: gcd, fmt: fmt, docso: docso, ct: ct, ILL: IL }
+};
 })(typeof window !== 'undefined' ? window : globalThis);
