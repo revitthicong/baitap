@@ -298,6 +298,265 @@ var DD = [
   { n: 'Tuân thủ quy định nơi công cộng', bank: bk([['Ở thư viện, em cần…', 'Giữ trật tự, nói nhỏ', ['Chạy nhảy', 'Nói to', 'Ăn quà, xả rác'], 'Giữ yên lặng để mọi người đọc sách.'], ['Khi xếp hàng, em nên…', 'Xếp hàng theo thứ tự', ['Chen lên trước', 'Đẩy người khác', 'Đứng ngang hàng'], 'Xếp hàng trật tự, lần lượt.'], ['Đi chơi công viên, em nên…', 'Bỏ rác đúng nơi quy định', ['Ngắt hoa', 'Giẫm lên cỏ có biển cấm', 'Viết lên ghế đá'], 'Giữ gìn nơi công cộng sạch đẹp.']]) }
 ];
 
+
+/* ================== MỞ RỘNG NGÂN HÀNG CÂU HỎI ================== */
+function add(list, extra) { list.bank = list.bank.concat(extra); }
+function addG(i, gens, words) { TOAN[i].g = TOAN[i].g.concat(gens); if (words) TOAN[i].w = TOAN[i].w.concat(words); }
+function docso2(n) { var t = Math.floor(n / 10), u = n % 10; if (t === 1) return 'mười' + (u === 0 ? '' : u === 5 ? ' lăm' : ' ' + DG[u]); return DG[t] + ' mươi' + (u === 0 ? '' : u === 1 ? ' mốt' : u === 4 ? ' tư' : u === 5 ? ' lăm' : ' ' + DG[u]); }
+
+/* bài toán có lời văn: nhiều bối cảnh hơn */
+var WPC = [
+  { x: 'con chim', add: 'Trên cành có {a} con chim, có thêm {b} con chim bay đến. Hỏi trên cành có tất cả bao nhiêu con chim?', sub: 'Trên cành có {a} con chim, có {b} con chim bay đi. Hỏi trên cành còn lại bao nhiêu con chim?', la: 'Trên cành có tất cả số con chim là:', ls: 'Trên cành còn lại số con chim là:' },
+  { x: 'bạn', add: 'Lớp 2A có {a} bạn nam và {b} bạn nữ. Hỏi lớp 2A có tất cả bao nhiêu bạn?', sub: 'Lớp 2A có {a} bạn, trong đó có {b} bạn nam. Hỏi lớp 2A có bao nhiêu bạn nữ?', la: 'Lớp 2A có tất cả số bạn là:', ls: 'Lớp 2A có số bạn nữ là:' },
+  { x: 'quả trứng', add: 'Đàn gà nhà bà đẻ được {a} quả trứng vào buổi sáng và {b} quả trứng vào buổi chiều. Hỏi cả ngày đàn gà đẻ được bao nhiêu quả trứng?', sub: 'Rổ có {a} quả trứng, mẹ lấy ra {b} quả để làm bánh. Hỏi rổ còn lại bao nhiêu quả trứng?', la: 'Cả ngày đàn gà đẻ được số quả trứng là:', ls: 'Rổ còn lại số quả trứng là:' },
+  { x: 'cây', add: 'Tổ Một trồng được {a} cây, tổ Hai trồng được {b} cây. Hỏi cả hai tổ trồng được bao nhiêu cây?', sub: 'Vườn trường có {a} cây, trong đó có {b} cây bàng. Hỏi vườn trường có bao nhiêu cây không phải cây bàng?', la: 'Cả hai tổ trồng được số cây là:', ls: 'Số cây không phải cây bàng là:' },
+  { x: 'trang', add: 'Hôm qua Mai đọc được {a} trang sách, hôm nay Mai đọc được {b} trang. Hỏi cả hai ngày Mai đọc được bao nhiêu trang sách?', sub: 'Quyển truyện có {a} trang, Mai đã đọc {b} trang. Hỏi Mai còn phải đọc bao nhiêu trang nữa?', la: 'Cả hai ngày Mai đọc được số trang là:', ls: 'Mai còn phải đọc số trang là:' },
+  { x: 'con vịt', add: 'Dưới ao có {a} con vịt, trên bờ có {b} con vịt. Hỏi có tất cả bao nhiêu con vịt?', sub: 'Đàn vịt có {a} con, có {b} con đã lên bờ. Hỏi dưới ao còn bao nhiêu con vịt?', la: 'Có tất cả số con vịt là:', ls: 'Dưới ao còn lại số con vịt là:' },
+  { x: 'cái bánh', add: 'Mẹ làm {a} cái bánh nhân đậu và {b} cái bánh nhân thịt. Hỏi mẹ làm tất cả bao nhiêu cái bánh?', sub: 'Mẹ làm {a} cái bánh, cả nhà đã ăn {b} cái. Hỏi còn lại bao nhiêu cái bánh?', la: 'Mẹ làm tất cả số cái bánh là:', ls: 'Còn lại số cái bánh là:' },
+  { x: 'quả bóng', add: 'Cửa hàng có {a} quả bóng xanh và {b} quả bóng đỏ. Hỏi cửa hàng có tất cả bao nhiêu quả bóng?', sub: 'Cửa hàng có {a} quả bóng, đã bán {b} quả. Hỏi cửa hàng còn lại bao nhiêu quả bóng?', la: 'Cửa hàng có tất cả số quả bóng là:', ls: 'Cửa hàng còn lại số quả bóng là:' }
+];
+var wpBase = wp;
+wp = function (op, a, b, x) {
+  if ((op === 'add' || op === 'sub') && R(0, 1)) {
+    var c = P(WPC), q = c[op].replace('{a}', a).replace('{b}', b), res = op === 'add' ? a + b : a - b;
+    return fill(q, res, (op === 'add' ? 'Gộp lại, "tất cả" thì làm phép cộng.' : 'Bớt đi, "còn lại" thì làm phép trừ.') + '\nBài giải\n' + (op === 'add' ? c.la : c.ls) + '\n' + a + (op === 'add' ? ' + ' : ' - ') + b + ' = ' + res + ' (' + c.x + ')\nĐáp số: ' + res + ' ' + c.x + '.');
+  }
+  return wpBase(op, a, b, x);
+};
+
+/* Chủ đề 1 */
+addG(0, [
+  function () { var n = R(10, 99); return mc('Số "' + docso2(n) + '" viết là:', n, [Math.floor(n / 10) + (n % 10) * 10 === n ? n + 1 : Math.floor(n / 10) + (n % 10) * 10, n + 10 > 99 ? n - 10 : n + 10, n + 1 > 99 ? n - 1 : n + 1], 'Đọc chục trước, đơn vị sau: ' + docso2(n) + ' = ' + n + '.'); },
+  function () { return P([fill('Số lớn nhất có hai chữ số là số nào?', 99, 'Số có hai chữ số lớn nhất là 99.'), fill('Số bé nhất có hai chữ số là số nào?', 10, 'Số có hai chữ số bé nhất là 10.'), fill('Số tròn chục lớn nhất có hai chữ số là số nào?', 90, 'Các số tròn chục: 10, 20, …, 90. Lớn nhất là 90.')]); },
+  function () { var t = R(1, 8), u = R(1, 9), n = t * 10 + u; return fill('Số tròn chục liền sau của ' + n + ' là số nào?', (t + 1) * 10, n + ' nằm giữa ' + t * 10 + ' và ' + (t + 1) * 10 + ', nên số tròn chục liền sau là ' + (t + 1) * 10 + '.'); },
+  function () { return P([mc('Trong phép cộng 25 + 14 = 39, số 39 được gọi là gì?', 'Tổng', ['Số hạng', 'Hiệu', 'Số trừ'], '25 và 14 là số hạng, 39 là tổng.'), mc('Trong phép trừ 48 - 15 = 33, số 33 được gọi là gì?', 'Hiệu', ['Tổng', 'Số bị trừ', 'Số trừ'], '48 là số bị trừ, 15 là số trừ, 33 là hiệu.'), mc('Trong phép trừ 48 - 15 = 33, số 48 được gọi là gì?', 'Số bị trừ', ['Số trừ', 'Hiệu', 'Tổng'], '48 là số bị trừ, 15 là số trừ, 33 là hiệu.')]); },
+  function () { var a = R(1, 9), b = a * 10 + P([-10, 0, 10]); if (b <= 0) b = a * 10; var s = a * 10 > b ? '>' : a * 10 < b ? '<' : '='; return mc('Chọn dấu thích hợp: ' + a + ' dm … ' + b + ' cm', s, ['>', '<', '='], a + ' dm = ' + a * 10 + ' cm, so với ' + b + ' cm ta được dấu ' + s + '.'); },
+  function () { var a = R(1, 6), b = R(1, 9 - a); return fill(a + ' dm + ' + b + ' dm = … dm', a + b, 'Cộng các số rồi viết đơn vị dm.'); },
+  function () { var au = R(2, 9), bu = R(0, au), at = R(2, 9), bt = R(1, at - 1), a = at * 10 + au, b = bt * 10 + bu; return fill(a + ' - ' + b + ' = ?', a - b, 'Trừ hàng đơn vị: ' + au + ' - ' + bu + ' = ' + (au - bu) + '. Trừ hàng chục: ' + at + ' - ' + bt + ' = ' + (at - bt) + '.'); }
+]);
+/* Chủ đề 2 */
+addG(1, [
+  function () { var a = R(2, 9), b = R(Math.max(2, 11 - a), 9); return fill(a + ' + … = ' + (a + b), b, 'Lấy ' + (a + b) + ' - ' + a + ' = ' + b + '.'); },
+  function () { var s = R(11, 18), b = R(s - 9, 9); return fill(s + ' - … = ' + (s - b), b, 'Lấy ' + s + ' - ' + (s - b) + ' = ' + b + '.'); },
+  function () { var a = R(2, 9), b = R(Math.max(2, 11 - a), 9), c = R(10, 18), s = a + b > c ? '>' : a + b < c ? '<' : '='; return mc('Chọn dấu thích hợp: ' + a + ' + ' + b + ' … ' + c, s, ['>', '<', '='], a + ' + ' + b + ' = ' + (a + b) + ', so với ' + c + ' ta được dấu ' + s + '.'); },
+  function () { var a = R(6, 9), b = R(11 - a, 9), c = R(1, 3); return fill(a + ' + ' + b + ' - ' + c + ' = ?', a + b - c, 'Tính từ trái sang phải: ' + a + ' + ' + b + ' = ' + (a + b) + ', ' + (a + b) + ' - ' + c + ' = ' + (a + b - c) + '.'); }
+]);
+/* Chủ đề 3 */
+addG(2, [
+  function () { var a = R(2, 5), b = R(1, 4); return fill('Cân thăng bằng: đĩa bên trái có quả bí, đĩa bên phải có quả cân ' + a + ' kg và quả cân ' + b + ' kg. Quả bí nặng mấy ki-lô-gam?', a + b, 'Cân thăng bằng nên quả bí nặng bằng hai quả cân: ' + a + ' + ' + b + ' = ' + (a + b) + ' (kg).'); },
+  function () { var a = R(1, 5), b = R(1, 5); return fill('Bình có ' + a + ' l nước. Mẹ rót thêm ' + b + ' l nữa. Bình có tất cả bao nhiêu lít nước?', a + b, a + ' + ' + b + ' = ' + (a + b) + ' (l).'); },
+  function () { var a = R(2, 9), b = R(2, 9); while (b === a) b = R(2, 9); return mc('Túi cam nặng ' + a + ' kg, túi táo nặng ' + b + ' kg. Túi nào nhẹ hơn?', a < b ? 'Túi cam' : 'Túi táo', ['Túi cam', 'Túi táo', 'Hai túi nặng bằng nhau'], 'So sánh: số ki-lô-gam nhỏ hơn thì nhẹ hơn.'); },
+  function () { var a = R(10, 50), b = R(2, 9); return fill(a + ' kg - ' + b + ' kg = … kg', a - b, a + ' - ' + b + ' = ' + (a - b) + ', viết thêm đơn vị kg.'); },
+  function () { return P([mc('Em muốn biết con gà nặng bao nhiêu thì dùng gì?', 'Cái cân', ['Cái thước kẻ', 'Cái ca 1 lít', 'Đồng hồ'], 'Dùng cân để đo khối lượng.'), mc('Em muốn biết cái xô chứa được bao nhiêu nước thì dùng gì?', 'Ca 1 lít', ['Cái cân', 'Thước kẻ', 'Đồng hồ'], 'Dùng ca 1 lít để đong nước.')]); }
+]);
+/* Chủ đề 4 */
+addG(3, [
+  function () { var n = nums100c(); return fill('… + ' + n[1] + ' = ' + (n[0] + n[1]), n[0], 'Số hạng chưa biết = tổng - số hạng kia: ' + (n[0] + n[1]) + ' - ' + n[1] + ' = ' + n[0] + '.'); },
+  function () { var n = nums100b(); return fill(n[0] + ' - … = ' + (n[0] - n[1]), n[1], 'Số trừ = số bị trừ - hiệu: ' + n[0] + ' - ' + (n[0] - n[1]) + ' = ' + n[1] + '.'); },
+  function () { var n = nums100c(), c = n[0] + n[1] + P([-5, 0, 3, 7]), s = n[0] + n[1] > c ? '>' : n[0] + n[1] < c ? '<' : '='; return mc('Chọn dấu thích hợp: ' + n[0] + ' + ' + n[1] + ' … ' + c, s, ['>', '<', '='], n[0] + ' + ' + n[1] + ' = ' + (n[0] + n[1]) + ', nên ' + (n[0] + n[1]) + ' ' + s + ' ' + c + '.'); },
+  function () { var a = R(1, 9) * 10, b = R(1, 9); return fill(a + ' - ' + b + ' = ?', a - b, 'Đặt tính: 0 không trừ được ' + b + ', lấy 10 - ' + b + ' = ' + (10 - b) + ', viết ' + (10 - b) + ' nhớ 1; ' + a / 10 + ' - 1 = ' + (a / 10 - 1) + '. Vậy ' + a + ' - ' + b + ' = ' + (a - b) + '.'); }
+]);
+/* Chủ đề 5 */
+addG(4, [
+  function () { var k = R(2, 5), L = 'ABCDEF'.slice(0, k + 1); return fill('Đường gấp khúc ' + L + ' gồm mấy đoạn thẳng?', k, 'Đường gấp khúc ' + L + ' có ' + (k + 1) + ' điểm nên có ' + k + ' đoạn thẳng.'); },
+  function () { var a = R(2, 9), b = R(2, 9); return fill('Ba điểm A, B, C thẳng hàng, B ở giữa. Đoạn AB dài ' + a + ' cm, đoạn BC dài ' + b + ' cm. Đoạn AC dài bao nhiêu xăng-ti-mét?', a + b, 'AC = AB + BC = ' + a + ' + ' + b + ' = ' + (a + b) + ' (cm).'); },
+  function () { return P([mc('Mép của cái thước kẻ là đường gì?', 'Đường thẳng', ['Đường cong', 'Đường gấp khúc', 'Hình tròn'], 'Mép thước kẻ thẳng tắp.'), mc('Cầu vồng có dạng đường gì?', 'Đường cong', ['Đường thẳng', 'Đường gấp khúc', 'Đoạn thẳng'], 'Cầu vồng cong như hình vòng cung.'), mc('Hình tứ giác có mấy đỉnh?', '4 đỉnh', ['3 đỉnh', '5 đỉnh', '2 đỉnh'], 'Tứ giác có 4 đỉnh, 4 cạnh.'), mc('Hình tam giác có mấy đỉnh?', '3 đỉnh', ['4 đỉnh', '2 đỉnh', '5 đỉnh'], 'Tam giác có 3 đỉnh, 3 cạnh.'), mc('Mặt bàn học hình chữ nhật có dạng hình gì?', 'Hình tứ giác', ['Hình tam giác', 'Hình tròn', 'Đường gấp khúc'], 'Hình chữ nhật có 4 cạnh nên là một hình tứ giác.')]); },
+  function () { var a = R(5, 9), b = R(2, a - 1); return fill('Một sợi dây dài ' + a + ' dm. Bố cắt đi ' + b + ' dm. Sợi dây còn lại dài bao nhiêu đề-xi-mét?', a - b, a + ' - ' + b + ' = ' + (a - b) + ' (dm).'); }
+]);
+/* Chủ đề 6 */
+addG(5, [
+  function () { var h = R(1, 8), k = R(1, 4); return fill('Bây giờ là ' + h + ' giờ. Sau ' + k + ' giờ nữa là mấy giờ?', h + k, h + ' + ' + k + ' = ' + (h + k) + '. Vậy là ' + (h + k) + ' giờ.'); },
+  function () { var h = R(1, 11); return mc('Kim ngắn gần đến số ' + (h + 1) + ', kim dài chỉ số 9. Đồng hồ chỉ mấy giờ?', h + ' giờ 45 phút', [h + ' giờ 9 phút', (h + 1) + ' giờ 45 phút', '9 giờ ' + h + ' phút'], 'Kim dài chỉ số 9 là 45 phút. Kim ngắn chưa đến số ' + (h + 1) + ' nên vẫn là ' + h + ' giờ 45 phút.'); },
+  function () { var D = ['thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy', 'Chủ nhật'], i = R(0, 6); return R(0, 1) ? mc('Hôm nay là ' + D[i] + '. Ngày mai là thứ mấy?', D[(i + 1) % 7], D, 'Sau ' + D[i] + ' là ' + D[(i + 1) % 7] + '.') : mc('Hôm nay là ' + D[i] + '. Hôm qua là thứ mấy?', D[(i + 6) % 7], D, 'Trước ' + D[i] + ' là ' + D[(i + 6) % 7] + '.'); },
+  function () { return P([mc('Ngày 1 tháng 6 là ngày gì?', 'Ngày Quốc tế Thiếu nhi', ['Ngày Nhà giáo Việt Nam', 'Ngày Tết Trung thu', 'Ngày Quốc khánh'], '1/6 là Ngày Quốc tế Thiếu nhi.'), mc('Ngày 20 tháng 11 là ngày gì?', 'Ngày Nhà giáo Việt Nam', ['Ngày Quốc tế Thiếu nhi', 'Ngày Quốc khánh', 'Ngày Tết Dương lịch'], '20/11 là Ngày Nhà giáo Việt Nam.'), mc('Ngày 2 tháng 9 là ngày gì?', 'Ngày Quốc khánh', ['Ngày Nhà giáo Việt Nam', 'Ngày Quốc tế Thiếu nhi', 'Ngày Tết Trung thu'], '2/9 là Ngày Quốc khánh nước Việt Nam.')]); },
+  function () { var m = P([15, 30]); return fill('Em ra khỏi nhà lúc 6 giờ 30 phút và đến trường lúc 6 giờ ' + (30 + m) + ' phút. Em đi hết bao nhiêu phút?', m, (30 + m) + ' - 30 = ' + m + ' (phút).'); }
+]);
+/* Chủ đề 8 */
+addG(7, [
+  function () { var a = P([2, 5]), b = R(2, 10); return fill(a + ' × … = ' + a * b, b, 'Nhẩm bảng nhân ' + a + ': ' + a + ' × ' + b + ' = ' + a * b + '.'); },
+  function () { var a = P([2, 5]), b = R(2, 10); return mc('Chọn dấu thích hợp: ' + a + ' × ' + b + ' … ' + b + ' × ' + a, '=', ['>', '<', '='], 'Đổi chỗ các thừa số thì tích không thay đổi.'); },
+  function () { var b = R(2, 9); return fill('Mỗi bàn tay có 5 ngón. Hỏi ' + b + ' bàn tay có bao nhiêu ngón?', 5 * b, '5 × ' + b + ' = ' + 5 * b + ' (ngón tay).'); },
+  function () { var b = R(2, 8); return fill('Có ' + 5 * b + ' bạn chia đều thành các nhóm, mỗi nhóm 5 bạn. Hỏi có mấy nhóm?', b, Math.round(5 * b) + ' : 5 = ' + b + ' (nhóm).'); },
+  function () { var a = P([2, 5]), b = R(2, 10), c = a * b + P([-2, 0, 3]), s = a * b > c ? '>' : a * b < c ? '<' : '='; return mc('Chọn dấu thích hợp: ' + a + ' × ' + b + ' … ' + c, s, ['>', '<', '='], a + ' × ' + b + ' = ' + a * b + ', nên ' + a * b + ' ' + s + ' ' + c + '.'); }
+], [
+  function () { var b = R(2, 9); return fill('Mỗi túi có 2 kg gạo. Hỏi ' + b + ' túi như thế có bao nhiêu ki-lô-gam gạo?', 2 * b, 'Bài giải\n' + b + ' túi có số ki-lô-gam gạo là:\n2 × ' + b + ' = ' + 2 * b + ' (kg)\nĐáp số: ' + 2 * b + ' kg.'); },
+  function () { var b = R(2, 8); return fill('Có ' + 2 * b + ' quả cam xếp đều vào các đĩa, mỗi đĩa 2 quả. Hỏi xếp được mấy đĩa?', b, 'Bài giải\nSố đĩa xếp được là:\n' + 2 * b + ' : 2 = ' + b + ' (đĩa)\nĐáp số: ' + b + ' đĩa.'); }
+]);
+/* Chủ đề 9 */
+TOAN[8].bank = TOAN[8].bank.concat([['Quả cam có dạng gần giống khối gì?', 'Khối cầu'], ['Cái trống có dạng khối gì?', 'Khối trụ'], ['Viên pin có dạng khối gì?', 'Khối trụ'], ['Quả bóng bàn có dạng khối gì?', 'Khối cầu'], ['Hộp quà hình hộp có dạng khối gì?', 'Khối hộp chữ nhật'], ['Khối rubik có dạng khối gì?', 'Khối lập phương'], ['Viên đá lạnh hình vuông có dạng khối gì?', 'Khối lập phương'], ['Quyển sách có dạng khối gì?', 'Khối hộp chữ nhật'], ['Ống nước có dạng khối gì?', 'Khối trụ'], ['Quả dưa hấu tròn có dạng gần giống khối gì?', 'Khối cầu']].map(function (x) { return { q: x[0], a: x[1], o: ['Khối cầu', 'Khối trụ', 'Khối hộp chữ nhật', 'Khối lập phương'], e: 'Khối cầu tròn đều như quả bóng; khối trụ có hai mặt tròn ở hai đầu như lon nước.' }; }), [
+  { q: 'Khối nào có thể lăn được về mọi phía?', a: 'Khối cầu', o: ['Khối trụ', 'Khối hộp chữ nhật', 'Khối lập phương'], e: 'Khối cầu tròn đều nên lăn được về mọi phía.' },
+  { q: 'Khối trụ có mấy mặt hình tròn?', a: '2 mặt', o: ['1 mặt', '3 mặt', 'Không có mặt nào'], e: 'Khối trụ có 2 mặt tròn ở hai đầu.' }
+]);
+/* Chủ đề 10 */
+addG(9, [
+  function () { return P([fill('Số lớn nhất có ba chữ số là số nào?', 999, 'Số có ba chữ số lớn nhất là 999.'), fill('Số bé nhất có ba chữ số là số nào?', 100, 'Số có ba chữ số bé nhất là 100.'), mc('Số 1000 đọc là:', 'Một nghìn', ['Một trăm', 'Mười nghìn', 'Một trăm nghìn'], '1000 đọc là một nghìn; 10 trăm bằng 1 nghìn.')]); },
+  function () { var h = R(1, 8); return fill('Số tròn trăm liền sau của ' + h * 100 + ' là số nào?', (h + 1) * 100, 'Các số tròn trăm: 100, 200, …, 900, 1000.'); },
+  function () { var n = R(111, 999), h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, u = n % 10; var k = R(0, 2), d = [h, t, u][k], name = ['hàng trăm', 'hàng chục', 'hàng đơn vị'][k]; if (h === t || t === u || h === u) return fill('Số ' + n + ' gồm mấy trăm?', h, n + ' gồm ' + h + ' trăm, ' + t + ' chục, ' + u + ' đơn vị.'); return mc('Chữ số ' + d + ' trong số ' + n + ' thuộc hàng nào?', name, ['hàng trăm', 'hàng chục', 'hàng đơn vị'], n + ': ' + h + ' ở hàng trăm, ' + t + ' ở hàng chục, ' + u + ' ở hàng đơn vị.'); },
+  function () { var a = uniq([R(100, 999), R(100, 999), R(100, 999)]); if (a.length < 3) a = [215, 251, 512]; var s = a.slice().sort(function (x, y) { return x - y; }); return mc('Các số ' + a.join(', ') + ' xếp theo thứ tự từ bé đến lớn là:', s.join(', '), [s.slice().reverse().join(', '), [s[1], s[0], s[2]].join(', '), [s[0], s[2], s[1]].join(', ')], 'So sánh hàng trăm trước, rồi hàng chục, hàng đơn vị.'); },
+  function () { var n = R(101, 999); return fill('Số liền trước của ' + n + ' là số nào?', n - 1, n + ' - 1 = ' + (n - 1) + '.'); }
+]);
+/* Chủ đề 11 */
+addG(10, [
+  function () { return P([mc('Chiếc bút chì dài khoảng 15 …', 'cm', ['m', 'km', 'kg'], 'Đồ vật nhỏ đo bằng xăng-ti-mét.'), mc('Cột cờ ở sân trường cao khoảng 10 …', 'm', ['cm', 'km', 'l'], 'Vật cao lớn đo bằng mét.'), mc('Gang tay của em dài khoảng 1 …', 'dm', ['m', 'km', 'kg'], 'Gang tay của trẻ em dài khoảng 1 đề-xi-mét.'), mc('Bạn Lan cao khoảng 120 …', 'cm', ['m', 'km', 'dm'], 'Chiều cao của em đo bằng xăng-ti-mét.')]); },
+  function () { var a = R(10, 60), b = R(5, 35); return fill(a + ' m + ' + b + ' m = … m', a + b, a + ' + ' + b + ' = ' + (a + b) + ', viết thêm đơn vị m.'); },
+  function () { var a = P([200, 300, 500]), b = P([100, 200, 300]); return fill('Một quyển vở giá ' + a + ' đồng, một cái thước giá ' + b + ' đồng. Mua cả hai thứ hết bao nhiêu tiền?', a + b, a + ' + ' + b + ' = ' + (a + b) + ' (đồng).'); },
+  function () { return P([mc('Tờ tiền nào có mệnh giá lớn nhất?', '1000 đồng', ['500 đồng', '200 đồng', '100 đồng'], '1000 > 500 > 200 > 100.'), fill('Tờ 1000 đồng đổi được mấy tờ 500 đồng?', 2, '500 + 500 = 1000.'), fill('Tờ 200 đồng đổi được mấy tờ 100 đồng?', 2, '100 + 100 = 200.')]); }
+]);
+/* Chủ đề 12 */
+addG(11, [
+  function () { var a = R(100, 600), b = R(100, 999 - a); return fill('… - ' + b + ' = ' + a, a + b, 'Số bị trừ = hiệu + số trừ: ' + a + ' + ' + b + ' = ' + (a + b) + '.'); },
+  function () { var a = R(100, 800), b = R(10, 999 - a); return mcn(a + ' + ' + b + ' = ?', a + b, a + ' + ' + b + ' = ' + (a + b) + '.'); },
+  function () { var a = R(300, 999), b = R(100, a - 100), c = a - b + P([-20, 0, 15]), s = a - b > c ? '>' : a - b < c ? '<' : '='; return mc('Chọn dấu thích hợp: ' + a + ' - ' + b + ' … ' + c, s, ['>', '<', '='], a + ' - ' + b + ' = ' + (a - b) + ', nên ' + (a - b) + ' ' + s + ' ' + c + '.'); },
+  function () { var a = R(2, 9) * 100, b = R(1, a / 100 - 1) * 100; return fill(a + ' - ' + b + ' = ?', a - b, a / 100 + ' trăm - ' + b / 100 + ' trăm = ' + (a - b) / 100 + ' trăm.'); }
+], [
+  function () { var a = R(150, 500), b = R(100, 400); return fill('Thư viện có ' + a + ' quyển truyện và ' + b + ' quyển sách khoa học. Hỏi thư viện có tất cả bao nhiêu quyển?', a + b, 'Bài giải\nThư viện có tất cả số quyển là:\n' + a + ' + ' + b + ' = ' + (a + b) + ' (quyển)\nĐáp số: ' + (a + b) + ' quyển.'); },
+  function () { var a = R(300, 900), b = R(100, a - 100); return fill('Trang trại có ' + a + ' con gà, trong đó có ' + b + ' con gà trống. Hỏi trang trại có bao nhiêu con gà mái?', a - b, 'Bài giải\nTrang trại có số con gà mái là:\n' + a + ' - ' + b + ' = ' + (a - b) + ' (con)\nĐáp số: ' + (a - b) + ' con gà mái.'); }
+]);
+/* Chủ đề 13 */
+addG(12, [
+  function () { var s = P([['Mặt Trời … mọc vào buổi sáng.', 'chắc chắn', 'Ngày nào Mặt Trời cũng mọc vào buổi sáng.'], ['Ngày mai trời … mưa.', 'có thể', 'Trời có thể mưa hoặc không mưa.'], ['Gieo một con xúc xắc, … được mặt 7 chấm.', 'không thể', 'Xúc xắc chỉ có từ 1 đến 6 chấm.'], ['Gieo một con xúc xắc, … được mặt 3 chấm.', 'có thể', 'Xúc xắc có mặt 3 chấm nên có thể ra.'], ['Con cá … sống trên cây.', 'không thể', 'Cá sống dưới nước.'], ['Tháng sau … có ngày sinh nhật của bạn Hà.', 'có thể', 'Có thể có hoặc không.'], ['Sau thứ Bảy … là Chủ nhật.', 'chắc chắn', 'Sau thứ Bảy luôn là Chủ nhật.']]); return mc('Chọn từ thích hợp: ' + s[0], s[1], ['chắc chắn', 'có thể', 'không thể'], s[2]); },
+  function () { var a = R(3, 9), b = R(3, 9), c = R(3, 9); return fill('Lớp 2B bình chọn môn thể thao yêu thích: bóng đá ' + a + ' bạn, cầu lông ' + b + ' bạn, bơi ' + c + ' bạn. Có tất cả bao nhiêu bạn tham gia bình chọn?', a + b + c, a + ' + ' + b + ' + ' + c + ' = ' + (a + b + c) + ' (bạn).'); }
+]);
+
+/* ---------- Tiếng Việt mở rộng ---------- */
+add(TV[1], [].concat(
+  ct([['…ỉ niệm', 'k'], ['quả …am', 'c'], ['…ênh rạch', 'k'], ['…ô giáo', 'c'], ['…im khâu', 'k'], ['cái …ốc', 'c']], ['c', 'k'], 'Viết k trước e, ê, i; viết c trước các âm còn lại.'),
+  ct([['…ồ ghề', 'g'], ['…ồ ghề (chữ thứ hai)', 'gh'], ['…ạo nếp', 'g'], ['…ềnh thác', 'gh'], ['con …à', 'g'], ['…i chép', 'gh']], ['g', 'gh'], 'Viết gh trước e, ê, i; viết g trước các âm còn lại.'),
+  ct([['…e nhạc', 'ngh'], ['…ọn núi', 'ng'], ['…ỉ hè', 'ngh'], ['…ủ ngon', 'ng'], ['bắp …ô', 'ng'], ['củ …ệ', 'ngh']], ['ng', 'ngh'], 'Viết ngh trước e, ê, i; viết ng trước các âm còn lại.')).filter(function (x) { return x.q.indexOf('chữ thứ hai') < 0; }));
+TV[2].n = 'Chính tả: s/x, ch/tr, r/d/gi, l/n';
+add(TV[2], [].concat(
+  ct([['…ao sáng', 's'], ['…ôi gà', 'x'], ['cây …ung', 's'], ['…ếp hàng', 'x'], ['…ông suối', 's'], ['màu …ám', 'x']], ['s', 'x'], 'Hãy đọc to từ và nhớ cách viết đúng.'),
+  ct([['…ò chơi', 'tr'], ['…ợ quê', 'ch'], ['…ong lành', 'tr'], ['…ăm chỉ', 'ch'], ['bầu …ời', 'tr'], ['con …ó', 'ch']], ['ch', 'tr'], 'Hãy đọc to từ và nhớ cách viết đúng.'),
+  ct([['…ộn ràng', 'r'], ['…ạy dỗ', 'd'], ['…ờ học', 'gi'], ['…ung rinh', 'r'], ['…òng sông', 'd'], ['…ữ gìn', 'gi']], ['r', 'd', 'gi'], 'Hãy đọc to từ và nhớ cách viết đúng.'),
+  ct([['…o lắng', 'l'], ['…ăm học', 'n'], ['…á cây', 'l'], ['…ước mắt', 'n'], ['…àng xóm', 'l'], ['…óng nực', 'n'], ['…ung linh', 'l'], ['…ông dân', 'n']], ['l', 'n'], 'Đọc to, chú ý uốn lưỡi với âm l.')));
+TV.splice(3, 0, { n: 'Chính tả: vần an/ang, ai/ay, ui/uy, iu/ưu, ăc/ăt', bank: [].concat(
+  [['cây b…', 'àng', 'àn'], ['h… xóm', 'àng', 'àn'], ['cái b…', 'àn', 'àng'], ['buổi s…', 'áng', 'án'], ['l… gió', 'àn', 'àng'], ['s… nhà', 'àn', 'àng']].map(function (p) { return { q: 'Chọn vần đúng: ' + p[0], a: p[1], o: [p[1], p[2]], e: 'Từ đúng: ' + p[0].replace('…', p[1]) + '.' }; }),
+  [['cái ch…', 'ai', 'ay'], ['bàn t…', 'ay', 'ai'], ['m… mắn', 'ay', 'ai'], ['con n…', 'ai', 'ay'], ['nhảy d…', 'ây', 'ai'], ['ngày m…', 'ai', 'ay']].map(function (p) { return { q: 'Chọn vần đúng: ' + p[0], a: p[1], o: [p[1], p[2]], e: 'Từ đúng: ' + p[0].replace('…', p[1]) + '.' }; }),
+  [['v… vẻ', 'ui', 'uy'], ['h… hiệu', 'uy', 'ui'], ['t… xách', 'úi', 'úy'], ['tàu th…', 'ủy', 'ủi']].map(function (p) { return { q: 'Chọn vần đúng: ' + p[0], a: p[1], o: [p[1], p[2]], e: 'Từ đúng: ' + p[0].replace('…', p[1]) + '.' }; }),
+  [['quả l…', 'ựu', 'ịu'], ['cái r…', 'ìu', 'ừu'], ['b… điện', 'ưu', 'iu'], ['nhỏ x…', 'íu', 'ứu']].map(function (p) { return { q: 'Chọn vần đúng: ' + p[0], a: p[1], o: [p[1], p[2]], e: 'Từ đúng: ' + p[0].replace('…', p[1]) + '.' }; }),
+  [['m… áo', 'ặc', 'ặt'], ['rửa m…', 'ặt', 'ặc'], ['đ… sắc', 'ặc', 'ặt'], ['b… tay', 'ắt', 'ắc'], ['phương b…', 'ắc', 'ắt']].map(function (p) { return { q: 'Chọn vần đúng: ' + p[0], a: p[1], o: [p[1], p[2]], e: 'Từ đúng: ' + p[0].replace('…', p[1]) + '.' }; })) });
+/* Từ loại (TV[4]) thêm */
+(function () {
+  var w = { 'sự vật': ['bác nông dân', 'con trâu', 'cái cặp', 'dòng sông', 'quả bóng', 'chú bộ đội', 'bông sen', 'cái đồng hồ', 'con đường', 'mặt trăng'], 'hoạt động': ['múa', 'chơi đùa', 'giặt quần áo', 'lau bàn', 'vẽ tranh', 'đá bóng', 'trồng cây', 'nấu cơm', 'kể chuyện', 'leo núi'], 'đặc điểm': ['hiền lành', 'vàng óng', 'thấp bé', 'mềm mại', 'dũng cảm', 'trắng tinh', 'thông minh', 'ngọt lịm', 'vuông vức', 'siêng năng'] };
+  var K = Object.keys(w), out = [];
+  K.forEach(function (k) { w[k].forEach(function (x) { out.push({ q: 'Từ "' + x + '" là từ chỉ gì?', a: 'Từ chỉ ' + k, o: K.map(function (z) { return 'Từ chỉ ' + z; }), e: 'Từ chỉ sự vật: người, con vật, đồ vật, cây cối… Từ chỉ hoạt động: việc làm. Từ chỉ đặc điểm: màu sắc, hình dáng, tính nết.' }); }); });
+  var S = [['Chú mèo đang rình chuột.', 'rình', 'hoạt động', ['chú mèo', 'chuột', 'đang']], ['Bông hoa cúc vàng tươi.', 'vàng tươi', 'đặc điểm', ['bông hoa', 'cúc', 'hoa']], ['Bạn Minh đọc sách trong thư viện.', 'đọc', 'hoạt động', ['bạn Minh', 'sách', 'thư viện']], ['Cô giáo em rất hiền.', 'hiền', 'đặc điểm', ['cô giáo', 'em', 'rất']], ['Đàn cò trắng bay trên cánh đồng.', 'đàn cò', 'sự vật', ['trắng', 'bay', 'trên']], ['Mẹ em quét sân.', 'quét', 'hoạt động', ['mẹ', 'em', 'sân']]];
+  S.forEach(function (s) { out.push({ q: 'Trong câu "' + s[0] + '", từ nào là từ chỉ ' + s[2] + '?', a: s[1], o: s[3], e: '"' + s[1] + '" là từ chỉ ' + s[2] + '.' }); });
+  add(TV[4], out);
+})();
+add(TV[5], [['Đây là bạn Hùng, lớp trưởng lớp em.', 'Câu giới thiệu'], ['Ông em là bộ đội.', 'Câu giới thiệu'], ['Hà Nội là thủ đô của nước ta.', 'Câu giới thiệu'], ['Bà đang kể chuyện cổ tích.', 'Câu nêu hoạt động'], ['Đàn bướm bay lượn trong vườn.', 'Câu nêu hoạt động'], ['Bố em sửa xe đạp.', 'Câu nêu hoạt động'], ['Dòng sông quê em rất trong.', 'Câu nêu đặc điểm'], ['Em bé rất đáng yêu.', 'Câu nêu đặc điểm'], ['Quả cam chín vàng.', 'Câu nêu đặc điểm']].map(function (x) { return { q: 'Câu "' + x[0] + '" thuộc kiểu câu nào?', a: x[1], o: ['Câu giới thiệu', 'Câu nêu hoạt động', 'Câu nêu đặc điểm'], e: 'Câu giới thiệu trả lời "là gì?". Câu nêu hoạt động trả lời "làm gì?". Câu nêu đặc điểm trả lời "thế nào?".' }; }).concat([
+  { q: 'Bộ phận in đậm trong câu "Bạn Lan rất chăm chỉ." trả lời câu hỏi nào nếu ta hỏi về "rất chăm chỉ"?', a: 'Thế nào?', o: ['Là gì?', 'Làm gì?', 'Ở đâu?'], e: '"Rất chăm chỉ" nói về tính nết, trả lời câu hỏi "Thế nào?".' },
+  { q: 'Câu hỏi cho bộ phận "đang tưới cây" trong câu "Ông em đang tưới cây." là:', a: 'Ông em làm gì?', o: ['Ông em là gì?', 'Ông em thế nào?', 'Ai đang tưới cây?'], e: '"Đang tưới cây" là hoạt động, ta hỏi "làm gì?".' }
+]));
+add(TV[6], [['Hôm nay là ngày sinh nhật của em…', '.'], ['Bạn đã làm bài tập chưa…', '?'], ['A, mẹ về rồi…', '!'], ['Ai là người trực nhật hôm nay…', '?'], ['Em thích ăn táo… lê và nho.', ','], ['Ôi, quả cam ngọt quá…', '!'], ['Ở nhà em… em giúp mẹ nhặt rau.', ','], ['Chủ nhật này em về quê thăm ông bà…', '.']].map(function (p) { return { q: 'Chọn dấu câu thích hợp cho chỗ "…": ' + p[0], a: p[1], o: ['.', '?', '!', ','], e: 'Dấu chấm (.) cuối câu kể; dấu chấm hỏi (?) cuối câu hỏi; dấu chấm than (!) cuối câu bộc lộ cảm xúc; dấu phẩy (,) ngăn cách các từ cùng loại hoặc các bộ phận trong câu.' }; }));
+(function () {
+  var tr = [['đen', 'trắng'], ['ngày', 'đêm'], ['trên', 'dưới'], ['béo', 'gầy'], ['đúng', 'sai'], ['hiền', 'dữ'], ['xa', 'gần'], ['nhiều', 'ít'], ['đầy', 'vơi'], ['khóc', 'cười'], ['trước', 'sau'], ['ngọt', 'đắng']];
+  var cn = [['thông minh', 'sáng dạ'], ['nhanh nhẹn', 'lanh lợi'], ['yêu thương', 'thương yêu'], ['xinh đẹp', 'xinh xắn'], ['gọn gàng', 'ngăn nắp'], ['chăm sóc', 'chăm nom']];
+  var all = []; tr.forEach(function (p) { all.push(p[0], p[1]); });
+  var out = tr.map(function (p) { return { q: 'Từ trái nghĩa với "' + p[0] + '" là:', a: p[1], o: SH(all.filter(function (x) { return x !== p[0] && x !== p[1]; })).slice(0, 3), e: '"' + p[0] + '" và "' + p[1] + '" có nghĩa trái ngược nhau.' }; });
+  cn.forEach(function (p) { out.push({ q: 'Từ cùng nghĩa với "' + p[0] + '" là:', a: p[1], o: SH(all).slice(0, 3), e: '"' + p[0] + '" và "' + p[1] + '" có nghĩa gần giống nhau.' }); });
+  add(TV[7], out);
+})();
+add(TV[8], [['Lê Văn Tám', 'lê văn tám', 'Lê văn Tám', 'Lê Văn tám'], ['Sa Pa', 'sa pa', 'Sa pa', 'sa Pa'], ['Huế', 'huế', 'hUế'], ['Cần Thơ', 'cần thơ', 'Cần thơ', 'cần Thơ'], ['núi Bà Đen', 'núi bà đen', 'Núi bà đen', 'núi Bà đen'], ['Phạm Minh Châu', 'phạm minh châu', 'Phạm minh Châu', 'Phạm Minh châu'], ['hồ Gươm', 'hồ gươm', 'Hồ gươm']].map(function (x) { return { q: 'Cách viết nào đúng?', a: x[0], o: x.slice(1), e: 'Tên riêng của người, địa danh phải viết hoa chữ cái đầu của mỗi tiếng: ' + x[0] + '.' }; }));
+/* Đọc hiểu thêm */
+(function () {
+  var Ps = [
+    ['"Bé Na có một chú cún tên là Bông. Bông có bộ lông trắng muốt và đôi mắt tròn xoe. Mỗi chiều đi học về, Bông chạy ra cổng vẫy đuôi đón Na. Na thường chia cho Bông một miếng bánh nhỏ."', [['Chú cún của Na tên là gì?', 'Bông', ['Mướp', 'Vàng', 'Mực']], ['Bộ lông của chú cún màu gì?', 'Trắng muốt', ['Đen nhánh', 'Vàng óng', 'Nâu đỏ']], ['Mỗi chiều, chú cún làm gì?', 'Chạy ra cổng vẫy đuôi đón Na', ['Nằm ngủ trong nhà', 'Đi chơi với bạn', 'Sủa ầm ĩ']]]],
+    ['"Sáng chủ nhật, cả nhà Minh cùng dọn dẹp. Bố lau cửa kính, mẹ quét nhà, còn Minh xếp lại giá sách. Chỉ một lúc sau, ngôi nhà đã sạch sẽ, gọn gàng. Mẹ khen Minh rất ngoan."', [['Cả nhà Minh dọn dẹp vào lúc nào?', 'Sáng chủ nhật', ['Chiều thứ bảy', 'Tối thứ hai', 'Sáng thứ năm']], ['Minh làm việc gì?', 'Xếp lại giá sách', ['Lau cửa kính', 'Quét nhà', 'Nấu cơm']], ['Vì sao mẹ khen Minh?', 'Vì Minh giúp đỡ việc nhà', ['Vì Minh được điểm 10', 'Vì Minh hát hay', 'Vì Minh dậy sớm']]]],
+    ['"Mùa xuân, cây gạo đầu làng nở hoa đỏ rực. Từng đàn chim sáo, chim chào mào bay về ríu rít trên cành. Dưới gốc cây, các bạn nhỏ nhặt hoa gạo rơi để chơi trò bày hàng."', [['Cây gạo nở hoa vào mùa nào?', 'Mùa xuân', ['Mùa hè', 'Mùa thu', 'Mùa đông']], ['Hoa gạo có màu gì?', 'Đỏ rực', ['Trắng tinh', 'Vàng tươi', 'Tím biếc']], ['Các bạn nhỏ nhặt hoa gạo để làm gì?', 'Chơi trò bày hàng', ['Đem về cắm', 'Tặng cô giáo', 'Làm thức ăn']]]],
+    ['"Trên đường đi học, Tuấn thấy một bà cụ đang lúng túng muốn sang đường. Tuấn liền chạy lại, nắm tay bà, cẩn thận dắt bà qua đường. Bà cụ cảm ơn và xoa đầu Tuấn."', [['Tuấn gặp ai trên đường đi học?', 'Một bà cụ', ['Một em bé', 'Cô giáo', 'Chú công an']], ['Tuấn đã làm gì?', 'Dắt bà cụ qua đường', ['Chạy thật nhanh đến trường', 'Gọi bố mẹ đến', 'Đứng nhìn']], ['Em học được điều gì từ bạn Tuấn?', 'Biết giúp đỡ người già', ['Biết chạy nhanh', 'Biết đi học sớm', 'Biết sang đường một mình']]]],
+    ['"Con ong chăm chỉ bay từ bông hoa này sang bông hoa khác để hút mật. Ong mang mật về tổ, làm thành những giọt mật vàng óng, thơm ngọt. Nhờ có ong, cây cối cũng ra nhiều quả hơn."', [['Con ong bay đi đâu để hút mật?', 'Từ bông hoa này sang bông hoa khác', ['Vào trong nhà', 'Xuống dòng sông', 'Lên ngọn núi']], ['Giọt mật ong có đặc điểm gì?', 'Vàng óng, thơm ngọt', ['Trắng, chua', 'Đen, đắng', 'Đỏ, mặn']], ['Từ nào tả con ong?', 'Chăm chỉ', ['Lười biếng', 'Nhút nhát', 'Chậm chạp']]]],
+    ['"Tết Trung thu, Hoa được bố mua cho chiếc đèn ông sao năm cánh. Tối rằm, Hoa cùng các bạn rước đèn quanh xóm. Trăng tròn sáng vằng vặc, tiếng trống múa lân rộn ràng khắp nơi."', [['Bố mua cho Hoa đồ chơi gì?', 'Đèn ông sao', ['Con búp bê', 'Quả bóng', 'Chiếc diều']], ['Hoa cùng các bạn làm gì vào tối rằm?', 'Rước đèn quanh xóm', ['Đi ngủ sớm', 'Xem ti vi', 'Đi học thêm']], ['Trăng đêm Trung thu thế nào?', 'Tròn, sáng vằng vặc', ['Khuyết, mờ', 'Không có trăng', 'Bị mây che kín']]]]
+  ];
+  var out = [];
+  Ps.forEach(function (p) { p[1].forEach(function (x) { out.push({ q: 'Đọc đoạn văn:\n' + p[0] + '\n\n' + x[0], a: x[1], o: x[2], e: 'Đọc lại đoạn văn để tìm câu trả lời: ' + x[1] + '.' }); }); });
+  add(TV[0], out);
+})();
+TV.push({ n: 'Mở rộng vốn từ: tìm từ không cùng nhóm', bank: [
+  ['bố, mẹ, ông, cái bàn', 'cái bàn', 'Bố, mẹ, ông là từ chỉ người thân trong gia đình.'], ['bút, thước, vở, con mèo', 'con mèo', 'Bút, thước, vở là đồ dùng học tập.'], ['con gà, con vịt, con ngan, cái ghế', 'cái ghế', 'Gà, vịt, ngan là vật nuôi trong nhà.'], ['đỏ, xanh, vàng, chạy', 'chạy', 'Đỏ, xanh, vàng là từ chỉ màu sắc.'], ['cam, chuối, xoài, bánh mì', 'bánh mì', 'Cam, chuối, xoài là các loại quả.'], ['bác sĩ, giáo viên, nông dân, quả táo', 'quả táo', 'Bác sĩ, giáo viên, nông dân là từ chỉ nghề nghiệp.'], ['xe máy, ô tô, xe đạp, ngôi nhà', 'ngôi nhà', 'Xe máy, ô tô, xe đạp là phương tiện giao thông.'], ['mùa xuân, mùa hè, mùa thu, buổi sáng', 'buổi sáng', 'Xuân, hè, thu là các mùa trong năm.'], ['đọc, viết, nghe, bàn học', 'bàn học', 'Đọc, viết, nghe là từ chỉ hoạt động học tập.'], ['hoa hồng, hoa cúc, hoa sen, con bướm', 'con bướm', 'Hồng, cúc, sen là các loài hoa.']
+].map(function (x) { var ws = x[0].split(', '); return { q: 'Từ nào không cùng nhóm với các từ còn lại: ' + x[0] + '?', a: x[1], o: ws, e: x[2] }; }) });
+TV.push({ n: 'Sắp xếp từ thành câu', bank: [
+  ['em / yêu / bà / rất', 'Em rất yêu bà.', ['Bà rất em yêu.', 'Yêu em rất bà.', 'Rất bà yêu em.']], ['đi học / Lan / đúng giờ', 'Lan đi học đúng giờ.', ['Đúng giờ đi học Lan.', 'Đi học Lan đúng giờ.', 'Lan đúng giờ học đi.']], ['mèo / chú / bắt chuột / giỏi', 'Chú mèo bắt chuột giỏi.', ['Bắt chuột chú mèo giỏi.', 'Giỏi chú mèo bắt chuột.', 'Mèo chú giỏi bắt chuột.']], ['trường / em / rất đẹp / ngôi', 'Ngôi trường em rất đẹp.', ['Em ngôi trường rất đẹp.', 'Rất đẹp ngôi em trường.', 'Trường ngôi em rất đẹp.']], ['nấu cơm / mẹ / trong bếp', 'Mẹ nấu cơm trong bếp.', ['Trong mẹ bếp nấu cơm.', 'Nấu cơm bếp trong mẹ.', 'Bếp mẹ trong nấu cơm.']], ['bay / đàn chim / trên bầu trời', 'Đàn chim bay trên bầu trời.', ['Bay đàn chim trên trời bầu.', 'Trên đàn chim bầu trời bay.', 'Chim đàn bay trên bầu trời.']]
+].map(function (x) { return { q: 'Sắp xếp các từ thành câu đúng: ' + x[0], a: x[1], o: x[2], e: 'Câu đúng: ' + x[1] }; }) });
+
+/* ---------- Tiếng Anh mở rộng ---------- */
+EN[0].w = EN[0].w.concat([['horse', 'con ngựa'], ['rabbit', 'con thỏ'], ['monkey', 'con khỉ'], ['elephant', 'con voi'], ['tiger', 'con hổ'], ['frog', 'con ếch']]);
+EN[1].w = EN[1].w.concat([['school', 'trường học'], ['teacher', 'giáo viên'], ['crayon', 'bút sáp màu'], ['notebook', 'quyển vở'], ['pencil case', 'hộp bút']]);
+EN[2].w = EN[2].w.concat([['orange', 'quả cam'], ['juice', 'nước ép'], ['chicken', 'thịt gà'], ['noodles', 'mì'], ['ice cream', 'kem'], ['grapes', 'quả nho']]);
+EN[3].w = EN[3].w.concat([['T-shirt', 'áo phông'], ['trousers', 'quần dài'], ['shorts', 'quần đùi'], ['coat', 'áo choàng'], ['boots', 'đôi ủng']]);
+EN[4].w = EN[4].w.concat([['grandma', 'bà (cách gọi thân mật)'], ['grandpa', 'ông (cách gọi thân mật)'], ['uncle', 'chú / bác / cậu'], ['aunt', 'cô / dì'], ['cousin', 'anh chị em họ']]);
+EN[5].w = EN[5].w.concat([['pink', 'màu hồng'], ['brown', 'màu nâu'], ['purple', 'màu tím'], ['two', 'số 2'], ['four', 'số 4'], ['six', 'số 6'], ['eight', 'số 8'], ['nine', 'số 9']]);
+EN[6].w = EN[6].w.concat([['bathroom', 'phòng tắm'], ['bedroom', 'phòng ngủ'], ['living room', 'phòng khách'], ['garden', 'khu vườn'], ['sofa', 'ghế sô-pha'], ['TV', 'ti vi']]);
+EN.splice(7, 0,
+  { n: 'Body – cơ thể', w: [['head', 'cái đầu'], ['eye', 'con mắt'], ['ear', 'cái tai'], ['nose', 'cái mũi'], ['mouth', 'cái miệng'], ['hand', 'bàn tay'], ['leg', 'cái chân'], ['hair', 'mái tóc'], ['foot', 'bàn chân']] },
+  { n: 'Toys and weather – đồ chơi, thời tiết', w: [['ball', 'quả bóng'], ['doll', 'búp bê'], ['kite', 'cái diều'], ['robot', 'người máy'], ['teddy bear', 'gấu bông'], ['sunny', 'trời nắng'], ['rainy', 'trời mưa'], ['windy', 'trời có gió'], ['cloudy', 'trời nhiều mây']] });
+EN[EN.length - 1].s = EN[EN.length - 1].s.concat([
+  ['Where is the cat?', "It's under the table.", ["It's black.", "I'm ten.", 'Yes, it is.'], 'Hỏi vị trí: "Where is …?" – trả lời "It\'s in/on/under …".'],
+  ['What do you want?', 'I want an apple.', ['My name is Lan.', "It's sunny.", "I'm fine."], 'Hỏi muốn gì: "What do you want?" – trả lời "I want …".'],
+  ["What's the weather like?", "It's sunny.", ["It's a ball.", "I'm seven.", 'I like milk.'], 'Hỏi thời tiết: "What\'s the weather like?" – trả lời "It\'s sunny/rainy…".'],
+  ['Who is she?', "She's my mother.", ["It's a dog.", "I'm fine.", 'Yes, I can.'], 'Hỏi người: "Who is she/he?" – trả lời "She\'s/He\'s my …".'],
+  ['Can you swim?', 'Yes, I can.', ["It's red.", 'My name is Bin.', "I'm eight."], 'Hỏi khả năng: "Can you …?" – trả lời "Yes, I can." hoặc "No, I can\'t."'],
+  ['How many cats are there?', 'There are three cats.', ["It's a cat.", 'I like cats.', 'The cat is black.'], 'Hỏi số lượng: "How many …?" – trả lời "There are + số + …".'],
+  ['Goodbye!', 'Bye! See you later.', ['Good morning!', 'Nice to meet you.', "I'm seven."], 'Chào tạm biệt: "Goodbye!" – đáp "Bye! See you later."'],
+  ['Nice to meet you.', 'Nice to meet you, too.', ['Goodbye.', "It's blue.", 'Yes, I do.'], 'Khi làm quen: "Nice to meet you." – đáp "Nice to meet you, too."']
+]);
+
+/* ---------- Tự nhiên và Xã hội mở rộng ---------- */
+add(TNXH[0], bk([
+  ['Thành viên trong gia đình em gồm những ai?', 'Ông bà, bố mẹ, anh chị em', ['Cô giáo và các bạn', 'Bác bảo vệ', 'Hàng xóm'], 'Gia đình gồm những người thân ruột thịt sống cùng nhau.'],
+  ['Em không nên chơi gần chỗ nào trong nhà?', 'Ổ cắm điện, bếp đang đun', ['Phòng khách', 'Giá sách', 'Bàn học'], 'Ổ điện và bếp có thể gây điện giật, bỏng.'],
+  ['Thuốc của người lớn để trong tủ, em nên…', 'Không tự ý lấy uống', ['Lấy uống thử', 'Cho em bé uống', 'Lấy ra chơi'], 'Chỉ dùng thuốc khi có người lớn hướng dẫn.'],
+  ['Nghề nào làm ra lúa gạo?', 'Nông dân', ['Bác sĩ', 'Thợ may', 'Công an'], 'Bác nông dân trồng lúa, rau, nuôi gà vịt.'],
+  ['Nghề nào giữ gìn trật tự, an ninh?', 'Công an', ['Thợ xây', 'Đầu bếp', 'Giáo viên'], 'Chú công an giữ gìn trật tự, an toàn cho mọi người.'],
+  ['Sau khi ăn xong, em có thể giúp bố mẹ việc gì?', 'Dọn bát đũa, lau bàn', ['Bỏ đi chơi ngay', 'Xem ti vi', 'Ngủ trưa luôn'], 'Làm việc nhà vừa sức để giúp đỡ bố mẹ.']]));
+add(TNXH[1], bk([
+  ['Khi lên xuống cầu thang ở trường, em nên…', 'Đi từ từ, bám tay vịn', ['Chạy thật nhanh', 'Xô đẩy bạn', 'Trượt tay vịn'], 'Đi cầu thang cẩn thận để không bị ngã.'],
+  ['Ngày khai giảng năm học mới thường vào ngày nào?', 'Ngày 5 tháng 9', ['Ngày 1 tháng 6', 'Ngày 20 tháng 11', 'Ngày 1 tháng 1'], 'Lễ khai giảng thường tổ chức ngày 5/9.'],
+  ['Sau khi đi vệ sinh, em cần…', 'Rửa tay bằng xà phòng', ['Lau tay vào áo', 'Chạy ra chơi ngay', 'Không cần rửa tay'], 'Rửa tay sạch để phòng bệnh.'],
+  ['Hoạt động nào là hoạt động ở trường?', 'Chào cờ đầu tuần', ['Đi chợ', 'Đi khám bệnh', 'Đi siêu thị'], 'Chào cờ, học tập, vui chơi, trực nhật là hoạt động ở trường.'],
+  ['Thấy bạn trèo lên lan can, em nên…', 'Khuyên bạn xuống và báo thầy cô', ['Trèo cùng bạn', 'Đứng xem', 'Cổ vũ bạn'], 'Trèo lan can rất nguy hiểm.']]));
+add(TNXH[2], bk([
+  ['Khi sang đường, em cần…', 'Đi trên vạch kẻ cho người đi bộ, có người lớn dắt', ['Chạy thật nhanh qua đường', 'Vừa đi vừa chơi', 'Sang đường ở chỗ khúc cua'], 'Sang đường ở vạch kẻ, quan sát xe và đi cùng người lớn.'],
+  ['Máy bay đi trên đường nào?', 'Đường hàng không', ['Đường bộ', 'Đường thuỷ', 'Đường sắt'], 'Máy bay bay trên bầu trời – đường hàng không.'],
+  ['Tàu hoả chạy trên đường nào?', 'Đường sắt', ['Đường bộ', 'Đường thuỷ', 'Đường hàng không'], 'Tàu hoả chạy trên đường ray – đường sắt.'],
+  ['Biển báo hình tròn, viền đỏ thường là loại biển gì?', 'Biển báo cấm', ['Biển chỉ dẫn', 'Biển quảng cáo', 'Biển tên đường'], 'Biển hình tròn viền đỏ là biển cấm.'],
+  ['Khi mua hàng, em cần…', 'Trả tiền cho người bán', ['Lấy hàng rồi đi', 'Mặc cả rồi bỏ đi', 'Lấy thêm không trả tiền'], 'Mua hàng thì phải trả tiền.'],
+  ['Người bán rau, bán cá ở chợ làm nghề gì?', 'Buôn bán', ['Dạy học', 'Chữa bệnh', 'Xây nhà'], 'Người bán hàng làm nghề buôn bán.']]));
+add(TNXH[3], bk([
+  ['Cây xương rồng sống được ở đâu?', 'Nơi khô hạn, sa mạc', ['Dưới đáy biển', 'Trong ao', 'Dưới sông'], 'Xương rồng chịu được khô hạn.'],
+  ['Con vật nào sống dưới nước?', 'Con cá heo', ['Con sư tử', 'Con thỏ', 'Con gà'], 'Cá heo sống ở biển.'],
+  ['Con vật nào là vật nuôi trong nhà?', 'Con chó', ['Con hổ', 'Con voi rừng', 'Con cá mập'], 'Chó, mèo, gà, vịt là vật nuôi.'],
+  ['Cây cần gì để sống và lớn lên?', 'Nước, ánh sáng, không khí, đất', ['Chỉ cần bóng tối', 'Không cần gì', 'Chỉ cần gió'], 'Cây cần nước, ánh sáng, không khí và chất dinh dưỡng.'],
+  ['Cây nào sống trên cạn?', 'Cây bàng', ['Cây sen', 'Cây súng', 'Rong biển'], 'Cây bàng sống trên cạn.'],
+  ['Việc làm nào gây hại cho môi trường sống của cá?', 'Vứt rác xuống sông, hồ', ['Thả cá con xuống ao', 'Nhặt rác bên bờ hồ', 'Trồng cây ven sông'], 'Rác làm bẩn nước, cá không sống được.']]));
+add(TNXH[4], bk([
+  ['Khi hít vào, không khí đi vào cơ thể qua đâu đầu tiên?', 'Mũi', ['Tai', 'Mắt', 'Tay'], 'Không khí đi vào qua mũi, xuống khí quản rồi vào phổi.'],
+  ['Cơ quan nào lọc máu để tạo thành nước tiểu?', 'Thận', ['Phổi', 'Tim', 'Mũi'], 'Thận lọc máu, tạo ra nước tiểu.'],
+  ['Để xương và cơ phát triển tốt, em nên…', 'Ăn uống đủ chất, tập thể dục', ['Ngồi xem ti vi cả ngày', 'Bỏ bữa sáng', 'Mang cặp quá nặng'], 'Ăn đủ chất và vận động giúp cơ thể khoẻ mạnh.'],
+  ['Em nên làm gì để không bị nhịn tiểu lâu?', 'Đi vệ sinh khi buồn tiểu', ['Cố nhịn đến tối', 'Uống ít nước', 'Không đi vệ sinh ở trường'], 'Nhịn tiểu lâu có hại cho cơ quan bài tiết.'],
+  ['Khi bị sổ mũi, ho, em nên…', 'Che miệng khi ho, báo bố mẹ', ['Ho vào mặt bạn', 'Đi tắm mưa', 'Ăn kem lạnh'], 'Che miệng khi ho để không lây bệnh cho người khác.'],
+  ['Mang cặp sách quá nặng có thể làm…', 'Cong vẹo cột sống', ['Khoẻ mắt hơn', 'Thở tốt hơn', 'Ăn ngon hơn'], 'Chỉ mang đủ sách vở cần thiết.']]));
+add(TNXH[5], bk([
+  ['Khi có bão, em nên…', 'Ở trong nhà, tránh xa cửa kính', ['Ra ngoài xem gió', 'Đi tắm biển', 'Trèo lên cây'], 'Ở nơi an toàn khi có bão.'],
+  ['Mặt Trời lặn ở hướng nào?', 'Hướng tây', ['Hướng đông', 'Hướng nam', 'Hướng bắc'], 'Mặt Trời mọc ở hướng đông, lặn ở hướng tây.'],
+  ['Trời nhiều mây đen, gió mạnh là dấu hiệu sắp…', 'Mưa', ['Nắng to', 'Có cầu vồng', 'Có tuyết'], 'Mây đen kéo đến thường báo sắp mưa.'],
+  ['Khi có lũ lụt, em không được…', 'Chơi gần chỗ nước chảy xiết', ['Nghe lời người lớn', 'Ở nơi cao, an toàn', 'Mặc áo phao khi cần'], 'Nước lũ chảy xiết rất nguy hiểm.'],
+  ['Mùa nào thường nóng nhất trong năm?', 'Mùa hè', ['Mùa đông', 'Mùa xuân', 'Mùa thu'], 'Mùa hè trời nắng nóng.']]));
+
+/* ---------- Đạo đức mở rộng ---------- */
+add(DD[0], bk([['Việc nào nên làm trước khi đi ngủ?', 'Soạn sách vở cho ngày mai', ['Chơi điện thoại đến khuya', 'Xem ti vi thật muộn', 'Ăn kẹo'], 'Chuẩn bị trước giúp sáng mai không vội vàng.'], ['Đến giờ học bài mà phim hoạt hình đang hay, em nên…', 'Tắt ti vi đi học bài', ['Xem hết phim rồi tính', 'Vừa xem vừa học', 'Bỏ không học bài'], 'Làm việc đúng giờ là quý trọng thời gian.'], ['Câu nào nói về quý trọng thời gian?', 'Việc hôm nay chớ để ngày mai', ['Ăn chậm nhai kĩ', 'Có công mài sắt có ngày nên kim', 'Uống nước nhớ nguồn'], 'Làm xong việc đúng hạn, không trì hoãn.']]));
+add(DD[1], bk([['Bạn Hà lỡ làm rách sách của bạn Mai. Hà nên…', 'Xin lỗi Mai và dán lại sách', ['Giấu sách đi', 'Nói là sách tự rách', 'Trả sách rồi chạy đi'], 'Biết nhận lỗi và sửa lỗi.'], ['Biết nhận lỗi sẽ giúp em…', 'Được mọi người yêu quý, tin tưởng', ['Bị mọi người ghét', 'Bị phạt nhiều hơn', 'Không có bạn'], 'Người biết nhận lỗi được mọi người tin yêu.'], ['Em quên làm bài tập về nhà. Em nên…', 'Thành thật nói với cô và làm bù', ['Nói dối là bị ốm', 'Chép bài của bạn', 'Xé vở đi'], 'Thành thật và sửa lỗi.']]));
+add(DD[2], bk([['Đồ chơi bị hỏng nhẹ, em nên…', 'Nhờ bố mẹ sửa lại', ['Vứt đi luôn', 'Đập cho hỏng hẳn', 'Giấu vào gầm giường'], 'Sửa lại để dùng tiếp, tiết kiệm.'], ['Việc nào giúp giữ gìn đồ dùng trong nhà?', 'Dùng xong cất đúng chỗ', ['Ném đồ lung tung', 'Dẫm lên ghế', 'Viết lên tường'], 'Giữ gìn đồ dùng gia đình.'], ['Quần áo bẩn, em nên…', 'Bỏ vào giỏ đồ giặt', ['Vứt dưới gầm giường', 'Mặc tiếp', 'Treo lên bàn học'], 'Gọn gàng, giữ gìn quần áo.']]));
+add(DD[3], bk([['Ngày 20 tháng 11, em có thể làm gì để thể hiện lòng biết ơn thầy cô?', 'Làm thiệp chúc mừng tặng thầy cô', ['Nghỉ học đi chơi', 'Không làm gì', 'Trêu thầy cô'], 'Biết ơn thầy cô bằng lời chúc, bằng việc học tốt.'], ['Bạn chưa hiểu bài, em nên…', 'Giảng lại cho bạn', ['Chê bạn kém', 'Không chơi với bạn', 'Cho bạn chép bài'], 'Giúp bạn hiểu bài là việc tốt.'], ['Khi cô giáo đang giảng bài, em nên…', 'Chú ý lắng nghe', ['Nói chuyện riêng', 'Vẽ bậy', 'Ngủ gật'], 'Lắng nghe là tôn trọng thầy cô.'], ['Bạn có đồ chơi mới, em muốn mượn thì nên…', 'Hỏi mượn lịch sự', ['Giật lấy', 'Lấy khi bạn không để ý', 'Khóc ầm lên'], 'Hỏi mượn lịch sự và trả lại cẩn thận.']]));
+add(DD[4], bk([['Khi buồn, em có thể…', 'Chia sẻ với bố mẹ hoặc thầy cô', ['Giữ trong lòng, không nói với ai', 'Đập phá đồ đạc', 'Bỏ ăn'], 'Chia sẻ giúp em nhẹ lòng hơn.'], ['Bạn đang buồn vì bị điểm kém, em nên…', 'An ủi, động viên bạn', ['Cười chê bạn', 'Kể cho cả lớp biết', 'Mặc kệ bạn'], 'Biết quan tâm đến cảm xúc của bạn.'], ['Cảm xúc nào là cảm xúc tích cực?', 'Vui vẻ', ['Tức giận', 'Sợ hãi', 'Buồn bã'], 'Vui vẻ, hào hứng là cảm xúc tích cực.']]));
+add(DD[5], bk([['Số điện thoại gọi cứu hoả là số nào?', '114', ['113', '115', '111'], '114: cứu hoả; 113: công an; 115: cấp cứu.'], ['Số điện thoại gọi cấp cứu y tế là số nào?', '115', ['113', '114', '119'], '115 là số cấp cứu.'], ['Có người lạ rủ đi chơi, cho quà, em nên…', 'Từ chối và báo ngay cho người lớn', ['Đi theo ngay', 'Nhận quà rồi đi', 'Giữ bí mật'], 'Không đi theo người lạ.'], ['Bị bạn bắt nạt, em nên…', 'Kể với thầy cô và bố mẹ', ['Im lặng chịu đựng', 'Đánh lại bạn thật đau', 'Nghỉ học'], 'Tìm người lớn tin cậy để được giúp đỡ.']]));
+add(DD[6], bk([['Trên xe buýt, gặp người già đứng, em nên…', 'Nhường chỗ ngồi', ['Giả vờ ngủ', 'Ngồi im không để ý', 'Để đồ lên ghế bên cạnh'], 'Nhường chỗ cho người già, phụ nữ có thai, em nhỏ.'], ['Ở bệnh viện, em cần…', 'Giữ yên lặng', ['Nói to, cười đùa', 'Chạy nhảy trên hành lang', 'Bật nhạc to'], 'Giữ yên lặng để người bệnh nghỉ ngơi.'], ['Đi tham quan bảo tàng, em nên…', 'Không sờ vào hiện vật khi chưa được phép', ['Sờ vào mọi hiện vật', 'Chạy đuổi nhau', 'Viết tên lên tường'], 'Tuân thủ nội quy nơi công cộng.']]));
+
+add(DD[0], bk([['Em nên làm gì vào buổi sáng để kịp giờ học?', 'Dậy đúng giờ, vệ sinh cá nhân nhanh gọn', ['Nằm thêm trên giường', 'Vừa ăn vừa xem ti vi', 'Chơi đồ chơi trước'], 'Làm việc nhanh gọn, đúng giờ.'], ['Bạn Nam hẹn đi đá bóng lúc 4 giờ nhưng 5 giờ mới đến. Nam chưa biết…', 'Giữ đúng giờ hẹn', ['Đá bóng giỏi', 'Chơi với bạn', 'Mặc quần áo thể thao'], 'Đúng giờ là tôn trọng người khác.']]));
+add(DD[1], bk([['Em lỡ va vào bạn làm bạn ngã. Em nên…', 'Đỡ bạn dậy và xin lỗi bạn', ['Chạy đi chỗ khác', 'Cười bạn', 'Nói tại bạn đứng sai chỗ'], 'Xin lỗi khi mình gây ra lỗi.'], ['Khi bạn xin lỗi em, em nên…', 'Vui vẻ tha lỗi cho bạn', ['Giận bạn mãi', 'Mách cả lớp', 'Đòi bạn đền'], 'Biết tha thứ khi bạn đã nhận lỗi.']]));
+add(DD[2], bk([['Mượn sách thư viện, em cần…', 'Giữ sách cẩn thận, trả đúng hẹn', ['Gập đôi trang sách', 'Vẽ lên sách', 'Giữ luôn không trả'], 'Đồ dùng chung cũng phải giữ gìn.'], ['Bút chì bị gãy ngòi, em nên…', 'Gọt lại để dùng tiếp', ['Vứt đi mua cái mới', 'Bẻ đôi', 'Ném vào bạn'], 'Tiết kiệm, giữ gìn đồ dùng.']]));
+add(DD[4], bk([['Khi sợ hãi vì trời tối, em có thể…', 'Nói với bố mẹ để được ở bên cạnh', ['Khóc mãi không nói', 'Chạy ra đường', 'Trốn vào tủ'], 'Nói ra cảm xúc để được giúp đỡ.'], ['Được bạn tặng quà, em nên nói gì?', 'Cảm ơn bạn', ['Không nói gì', 'Chê quà xấu', 'Đòi quà khác'], 'Nói lời cảm ơn khi nhận quà.']]));
+
 var SUBJ = {
   'Toán': { topics: TOAN.map(function (t) { return t.n; }), q: function (ti, lv) { return toanQ(ti, lv); }, gen: true },
   'Tiếng Việt': { topics: TV.map(function (t) { return t.n; }), list: TV },
@@ -307,19 +566,23 @@ var SUBJ = {
 };
 
 /* ti = -1: tổng hợp cả môn */
-function makeQuiz(mon, ti, n, lv) {
-  var S = SUBJ[mon], out = [], seen = {};
+function qkey(q) { return q.q + '|' + (q.type === 'mc' ? q.options[q.answer] : q.answer); }
+function makeQuiz(mon, ti, n, lv, recent) {
+  var S = SUBJ[mon], out = [], seen = {}; recent = recent || {};
   if (S.gen) {
-    for (var k = 0, tries = 0; out.length < n && tries < n * 30; tries++) {
+    for (var tries = 0; out.length < n && tries < n * 60; tries++) {
       var t = ti < 0 ? R(0, S.topics.length - 1) : ti, q = S.q(t, lv);
-      if (seen[q.q]) continue; seen[q.q] = 1; out.push(q);
+      if (seen[q.q]) continue;
+      if (recent[qkey(q)] && tries < n * 40) continue;
+      seen[q.q] = 1; out.push(q);
     }
   } else {
     var items = [];
     (ti < 0 ? S.list : [S.list[ti]]).forEach(function (t) { items = items.concat(t.bank); });
-    SH(items).slice(0, n).forEach(function (b) { out.push(mc(b.q, b.a, b.o, b.e)); });
+    var fresh = SH(items.filter(function (b) { return !recent[b.q + '|' + b.a]; })), old = SH(items.filter(function (b) { return recent[b.q + '|' + b.a]; }));
+    fresh.concat(old).slice(0, n).forEach(function (b) { out.push(mc(b.q, b.a, b.o, b.e)); });
   }
-  return out;
+  return SH(out);
 }
 function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFC').replace(/[.,!?;:"'()\s]+/g, ' ').trim(); }
 function check(q, a) {
@@ -328,5 +591,5 @@ function check(q, a) {
   if (/^\d+$/.test(q.answer)) { var m = String(a).replace(/[.\s]/g, '').match(/\d+/); return !!m && String(+m[0]) === q.answer; }
   return norm(a) === norm(q.answer);
 }
-root.QB = { SUBJ: SUBJ, makeQuiz: makeQuiz, check: check, docso: docso };
+root.QB = { qkey: qkey, count: function (mon, ti) { var S = SUBJ[mon]; if (S.gen) return Infinity; var c = 0; (ti < 0 ? S.list : [S.list[ti]]).forEach(function (t) { c += t.bank.length; }); return c; }, SUBJ: SUBJ, makeQuiz: makeQuiz, check: check, docso: docso };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -95,7 +95,7 @@ textarea{min-height:90px}
     <label for="chude">Chủ đề</label>
     <select id="chude"></select>
     <div class="row">
-      <div><label for="socau">Số câu</label><select id="socau"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+      <div><label for="socau">Số câu</label><select id="socau"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select></div>
       <div id="mucwrap"><label for="muc">Mức độ</label><select id="muc"><option value="1">Dễ – tính nhanh</option><option value="2" selected>Vừa – có bài lời văn</option><option value="3">Khó – nhiều bài lời văn</option></select></div>
     </div>
     <button class="go" id="taode">Tạo đề cho con</button>
@@ -124,7 +124,9 @@ textarea{min-height:90px}
 (function(){
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var SUBJ=QB.SUBJ,MONS=Object.keys(SUBJ),KEY='bt2_items',SKEY='bt2_state';
+var SUBJ=QB.SUBJ,MONS=Object.keys(SUBJ),KEY='bt2_items',SKEY='bt2_state',RKEY='bt2_recent';
+function getRecent(){try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}}
+function addRecent(qs){var r=getRecent().concat(qs.map(QB.qkey));r=r.slice(-800);try{localStorage.setItem(RKEY,JSON.stringify(r))}catch(e){}}
 var S={tab:'lam',mon:'Toán',ti:-1,quiz:null,ans:{},graded:null,id:null};
 var items=[],filt='Tất cả';
 
@@ -150,9 +152,9 @@ function tab(t){S.tab=t;['lam','lich'].forEach(function(k){$('t-'+k).setAttribut
 $('t-lam').onclick=function(){tab('lam')};$('t-lich').onclick=function(){tab('lich')};
 
 function newQuiz(){
-  var n=+$('socau').value,lv=+$('muc').value,qs=QB.makeQuiz(S.mon,S.ti,n,lv);
+  var n=+$('socau').value,lv=+$('muc').value,rec={};getRecent().forEach(function(k){rec[k]=1});var qs=QB.makeQuiz(S.mon,S.ti,n,lv,rec);
   var tn=S.ti<0?'Tổng hợp':SUBJ[S.mon].topics[S.ti].replace(/^Chủ đề \d+: /,'');
-  S.quiz={title:S.mon+' – '+tn,mon:S.mon,ti:S.ti,lv:lv,questions:qs};
+  S.quiz={title:S.mon+' – '+tn,mon:S.mon,ti:S.ti,lv:lv,questions:qs,few:qs.length<n};
   S.ans={};S.graded=null;S.id=null;renderQuiz();saveState();
   setTimeout(function(){$('quiz').scrollIntoView({behavior:'smooth'})},50);
 }
@@ -160,7 +162,7 @@ $('taode').onclick=newQuiz;
 
 function renderQuiz(){
   var Q=S.quiz;if(!Q){$('quiz').innerHTML='';return}
-  var g=S.graded,h='<div class="qhead"><h2>'+esc(Q.title)+'</h2><span class="note">'+Q.questions.length+' câu</span></div>';
+  var g=S.graded,h='<div class="qhead"><h2>'+esc(Q.title)+'</h2><span class="note">'+Q.questions.length+' câu</span></div>'+(Q.few&&!S.graded?'<p class="note" style="margin:-6px 0 12px">Chủ đề này hiện có '+Q.questions.length+' câu, app lấy hết. Chọn "Tổng hợp cả môn" để có nhiều câu hơn.</p>':'');
   if(g){var p=g.score/g.total;h+='<div class="score"><strong>'+g.score+'/'+g.total+'</strong><div><b>'+(p===1?'Xuất sắc! Con làm đúng hết!':p>=.7?'Giỏi lắm! Xem lại các câu sai nhé.':'Cố lên! Đọc giải thích rồi làm lại nhé.')+'</b><br>Bài đã được lưu vào mục Đã làm.</div></div>'}
   h+=Q.questions.map(function(q,i){
     var a=S.ans[i],r=g&&g.res[i],body='';
@@ -195,7 +197,7 @@ function grade(){
   var score=res.filter(Boolean).length;
   S.graded={res:res,score:score,total:Q.questions.length};
   var it={id:'i'+Date.now().toString(36),createdAt:Date.now(),mon:Q.mon,title:Q.title,score:score,total:Q.questions.length,quiz:Q,ans:S.ans,res:res};
-  S.id=it.id;items.unshift(it);persist();updCnt();renderQuiz();saveState();
+  addRecent(Q.questions);S.id=it.id;items.unshift(it);persist();updCnt();renderQuiz();saveState();
   var sc=document.querySelector('.score');if(sc)sc.scrollIntoView({behavior:'smooth'});
 }
 
